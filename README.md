@@ -1,4 +1,4 @@
-# The Keyboard (LakiKeyboard) ⌨️✨
+# The Keyboard ⌨️✨
 
 [![Android CI](https://img.shields.io/badge/Platform-Android-green.svg)](https://developer.android.com)
 [![Kotlin](https://img.shields.io/badge/Language-Kotlin%20%7C%20Java%20%7C%20C%2B%2B-blue.svg)](https://kotlinlang.org/)
@@ -67,7 +67,7 @@ Play quick games directly on or above the keyboard area to improve finger dexter
    │                       Android System                          │
    └───────────────────────────────┬───────────────────────────────┘
                                    │
-                           [ LakiIME Service ]
+                           [ InputMethodService ]
                                    │
          ┌─────────────────────────┼─────────────────────────┐
          ▼                         ▼                         ▼
@@ -118,9 +118,9 @@ The-Keyboard/
 │       │   │   ├── gauss_iir_neon.cpp # ARM NEON accelerated Gaussian filter
 │       │   │   └── chromatic_aberration.cpp # Shader post-processing
 │       │   ├── assets/                # Dictionary databases, datasets, & word lists
-│       │   ├── java/com/laki/keyboard/
+│       │   ├── java/                  # Source packages (AI, Core IME, Games, UI, Utils)
 │       │   │   ├── ai/                # SymSpell, N-grams, Safety Gate, Neural Reranker
-│       │   │   ├── core/              # LakiIME InputMethodService implementation
+│       │   │   ├── core/              # InputMethodService implementation
 │       │   │   ├── games/             # WordBoard, AmazingBrick, Particle Systems
 │       │   │   ├── managers/          # Theme, Contact, Email, Stats, Analytics
 │       │   │   ├── ui/                # Activities, Canvas Views, Liquid Glass, Graphs
@@ -167,7 +167,7 @@ The-Keyboard/
 
 5. **Enable the Keyboard on Android**:
    * Open **Settings** → **System** → **Languages & Input** → **On-screen keyboard**.
-   * Enable **The Keyboard / LakiKeyboard**.
+   * Enable **The Keyboard**.
    * Switch your active keyboard input method to **The Keyboard**.
 
 ---
@@ -176,7 +176,7 @@ The-Keyboard/
 
 This keyboard works seamlessly with the **`Latikeshh/dictionary`** dataset repository:
 * Core dataset repo: [https://github.com/Latikeshh/dictionary](https://github.com/Latikeshh/dictionary)
-* Detailed integration walkthrough: Check [DICTIONARY_GUIDE.md](file:///C:/Users/Latikesh/Desktop/LakiKeyboard/DICTIONARY_GUIDE.md).
+* Detailed integration walkthrough: Check [DICTIONARY_GUIDE.md](DICTIONARY_GUIDE.md).
 
 ---
 
