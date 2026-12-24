@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">The Keyboard</string>
+    <string name="liquid_glass_chip_close_description">Remove %1$s</string>
+</resources>

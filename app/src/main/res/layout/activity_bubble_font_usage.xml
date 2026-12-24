@@ -1,0 +1,141 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/main"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#0A0A0A"
+    android:orientation="vertical">
+
+    <RelativeLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingHorizontal="20dp"
+        android:paddingTop="18dp"
+        android:paddingBottom="14dp">
+
+        <ImageView
+            android:id="@+id/ivBack"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:layout_alignParentStart="true"
+            android:layout_centerVertical="true"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:clickable="true"
+            android:contentDescription="Back"
+            android:focusable="true"
+            android:padding="6dp" />
+
+        <TextView
+            android:id="@+id/tvBubbleHeader"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_centerVertical="true"
+            android:layout_marginStart="14dp"
+            android:layout_toEndOf="@id/ivBack"
+            android:fontFamily="sans-serif-black"
+            android:text="BubbleFont Usage"
+            android:textColor="#FFFFFF"
+            android:textSize="24sp" />
+    </RelativeLayout>
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:clipToPadding="false"
+        android:overScrollMode="never"
+        android:paddingHorizontal="16dp"
+        android:paddingBottom="22dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/tvBubbleSubtitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:layout_marginBottom="18dp"
+                android:textColor="#B3FFFFFF"
+                android:textSize="14sp" />
+
+            <TextView
+                android:id="@+id/tvSectionLetters1"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="A - I"
+                android:textColor="#80FFFFFF"
+                android:textSize="13sp" />
+
+            <com.laki.keyboard.ui.views.BubbleView
+                android:id="@+id/previewLettersRow1"
+                android:layout_width="match_parent"
+                android:layout_height="112dp"
+                android:layout_marginTop="8dp"
+                android:layout_marginBottom="12dp" />
+
+            <TextView
+                android:id="@+id/tvSectionLetters2"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="J - R"
+                android:textColor="#80FFFFFF"
+                android:textSize="13sp" />
+
+            <com.laki.keyboard.ui.views.BubbleView
+                android:id="@+id/previewLettersRow2"
+                android:layout_width="match_parent"
+                android:layout_height="112dp"
+                android:layout_marginTop="8dp"
+                android:layout_marginBottom="12dp" />
+
+            <TextView
+                android:id="@+id/tvSectionLetters3"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="S - Z"
+                android:textColor="#80FFFFFF"
+                android:textSize="13sp" />
+
+            <com.laki.keyboard.ui.views.BubbleView
+                android:id="@+id/previewLettersRow3"
+                android:layout_width="match_parent"
+                android:layout_height="112dp"
+                android:layout_marginTop="8dp"
+                android:layout_marginBottom="12dp" />
+
+            <TextView
+                android:id="@+id/tvSectionDigits1"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="1 - 5"
+                android:textColor="#80FFFFFF"
+                android:textSize="13sp" />
+
+            <com.laki.keyboard.ui.views.BubbleView
+                android:id="@+id/previewDigitsRow1"
+                android:layout_width="match_parent"
+                android:layout_height="112dp"
+                android:layout_marginTop="8dp"
+                android:layout_marginBottom="12dp" />
+
+            <TextView
+                android:id="@+id/tvSectionDigits2"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="6 - 9, 0"
+                android:textColor="#80FFFFFF"
+                android:textSize="13sp" />
+
+            <com.laki.keyboard.ui.views.BubbleView
+                android:id="@+id/previewDigitsRow2"
+                android:layout_width="match_parent"
+                android:layout_height="112dp"
+                android:layout_marginTop="8dp"
+                android:layout_marginBottom="12dp" />
+
+        </LinearLayout>
+    </ScrollView>
+
+</LinearLayout>

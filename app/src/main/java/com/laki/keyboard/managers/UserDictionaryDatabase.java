@@ -1,0 +1,356 @@
+package com.laki.keyboard.managers;
+
+import android.content.Context;
+import android.database.Cursor;
+import android.database.sqlite.SQLiteDatabase;
+import android.database.sqlite.SQLiteOpenHelper;
+
+import com.laki.keyboard.ai.safety.WordSafetyDecision;
+import com.laki.keyboard.ai.safety.WordSafetyGate;
+import com.laki.keyboard.base.BaseLakiComponent;
+
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.Set;
+
+public class UserDictionaryDatabase extends SQLiteOpenHelper {
+    private static final String DATABASE_NAME = "user_dictionary.db";
+    private static final int DATABASE_VERSION = 5;
+
+    public static final String TABLE_WORDS = "learned_words";
+    public static final String COLUMN_WORD = "word";
+    public static final String COLUMN_FREQUENCY = "frequency";
+    public static final String COLUMN_LAST_UPDATED = "last_updated";
+
+    public static final String TABLE_CORRECTIONS = "typing_corrections";
+    public static final String COLUMN_TYPO = "typo";
+    public static final String COLUMN_CORRECTION = "correction";
+    public static final String COLUMN_CORRECTION_COUNT = "count";
+
+    public static final String TABLE_PRIVATE_DATA = "private_data";
+    public static final String COLUMN_PRIVATE_TEXT = "text";
+    public static final String COLUMN_TYPE = "type";
+    public static final String TABLE_PENDING_WORDS = "pending_words";
+
+    // Personalized Next-Word Prediction (NGrams)
+    public static final String TABLE_NGRAMS = "learned_ngrams";
+    public static final String COLUMN_W1 = "word1";
+    public static final String COLUMN_W2 = "word2";
+    public static final String COLUMN_W3 = "word3";
+
+    private static UserDictionaryDatabase instance;
+    private static final BaseLakiComponent logger = new BaseLakiComponent() {};
+    private final WordSafetyGate fallbackGate = new WordSafetyGate();
+
+    public static synchronized UserDictionaryDatabase getInstance(Context context) {
+        if (instance == null) {
+            instance = new UserDictionaryDatabase(context.getApplicationContext());
+        }
+        return instance;
+    }
+
+    public UserDictionaryDatabase(Context context) {
+        super(context, DATABASE_NAME, null, DATABASE_VERSION);
+    }
+
+    @Override
+    public void onCreate(SQLiteDatabase db) {
+        try {
+            db.execSQL("CREATE TABLE " + TABLE_WORDS + " (" +
+                    COLUMN_WORD + " TEXT PRIMARY KEY, " +
+                    COLUMN_FREQUENCY + " INTEGER DEFAULT 1, " +
+                    COLUMN_LAST_UPDATED + " INTEGER DEFAULT 0)");
+
+            db.execSQL("CREATE TABLE " + TABLE_CORRECTIONS + " (" +
+                    COLUMN_TYPO + " TEXT, " +
+                    COLUMN_CORRECTION + " TEXT, " +
+                    COLUMN_CORRECTION_COUNT + " INTEGER DEFAULT 1, " +
+                    "PRIMARY KEY (" + COLUMN_TYPO + ", " + COLUMN_CORRECTION + "))");
+
+            db.execSQL("CREATE TABLE " + TABLE_PRIVATE_DATA + " (" +
+                    COLUMN_PRIVATE_TEXT + " TEXT PRIMARY KEY, " +
+                    COLUMN_TYPE + " TEXT)");
+
+            db.execSQL("CREATE TABLE " + TABLE_NGRAMS + " (" +
+                    COLUMN_W1 + " TEXT, " +
+                    COLUMN_W2 + " TEXT, " +
+                    COLUMN_W3 + " TEXT, " +
+                    COLUMN_FREQUENCY + " INTEGER DEFAULT 1, " +
+                    "PRIMARY KEY (" + COLUMN_W1 + ", " + COLUMN_W2 + ", " + COLUMN_W3 + "))");
+
+            db.execSQL("CREATE TABLE " + TABLE_PENDING_WORDS + " (" +
+                    COLUMN_WORD + " TEXT PRIMARY KEY, " +
+                    COLUMN_FREQUENCY + " INTEGER DEFAULT 1, " +
+                    COLUMN_LAST_UPDATED + " INTEGER DEFAULT 0)");
+        } catch (Exception e) {
+            logger.recordError("Creating UserDictionaryDatabase", e);
+        }
+    }
+
+    @Override
+    public void onOpen(SQLiteDatabase db) {
+        super.onOpen(db);
+        cleanupShortWords(db);
+    }
+
+    private void cleanupShortWords(SQLiteDatabase db) {
+        try {
+            db.delete(TABLE_WORDS, "length(" + COLUMN_WORD + ") < 3", null);
+            db.delete(TABLE_PENDING_WORDS, "length(" + COLUMN_WORD + ") < 3", null);
+        } catch (Exception e) {
+            logger.recordError("Cleaning up short words", e);
+        }
+    }
+
+    @Override
+    public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
+        try {
+            if (oldVersion < 2) {
+                db.execSQL("ALTER TABLE " + TABLE_WORDS + " ADD COLUMN " + COLUMN_LAST_UPDATED + " INTEGER DEFAULT 0");
+            }
+            if (oldVersion < 3) {
+                db.execSQL("CREATE TABLE " + TABLE_PRIVATE_DATA + " (" +
+                        COLUMN_PRIVATE_TEXT + " TEXT PRIMARY KEY, " +
+                        COLUMN_TYPE + " TEXT)");
+            }
+            if (oldVersion < 4) {
+                db.execSQL("CREATE TABLE " + TABLE_NGRAMS + " (" +
+                        COLUMN_W1 + " TEXT, " +
+                        COLUMN_W2 + " TEXT, " +
+                        COLUMN_W3 + " TEXT, " +
+                        COLUMN_FREQUENCY + " INTEGER DEFAULT 1, " +
+                        "PRIMARY KEY (" + COLUMN_W1 + ", " + COLUMN_W2 + ", " + COLUMN_W3 + "))");
+            }
+            if (oldVersion < 5) {
+                db.execSQL("CREATE TABLE " + TABLE_PENDING_WORDS + " (" +
+                        COLUMN_WORD + " TEXT PRIMARY KEY, " +
+                        COLUMN_FREQUENCY + " INTEGER DEFAULT 1, " +
+                        COLUMN_LAST_UPDATED + " INTEGER DEFAULT 0)");
+            }
+        } catch (Exception e) {
+            logger.recordError("Upgrading UserDictionaryDatabase", e);
+        }
+    }
+
+    public void learnWord(String word) {
+        if (word == null || word.length() < 3) return;
+        final String cleanWord = word.toLowerCase().trim();
+        WordSafetyDecision safetyDecision = fallbackGate.evaluate(cleanWord);
+        if (!safetyDecision.isAccepted()) {
+            return;
+        }
+        
+        try {
+            SQLiteDatabase db = getWritableDatabase();
+            long now = System.currentTimeMillis();
+            
+            String sql = "INSERT INTO " + TABLE_WORDS + " (" + COLUMN_WORD + ", " + COLUMN_FREQUENCY + ", " + COLUMN_LAST_UPDATED + ") " +
+                         "VALUES (?, 1, ?) " +
+                         "ON CONFLICT(" + COLUMN_WORD + ") DO UPDATE SET " +
+                         COLUMN_FREQUENCY + " = " + COLUMN_FREQUENCY + " + 1, " +
+                         COLUMN_LAST_UPDATED + " = ?";
+            
+            db.execSQL(sql, new Object[]{cleanWord, now, now});
+        } catch (Exception e) {
+            logger.recordError("Learning word: " + cleanWord, e);
+        }
+    }
+
+    public void learnNGram(String w1, String w2, String w3) {
+        if (w3 == null || w3.trim().isEmpty()) return;
+        final String cw1 = (w1 != null) ? w1.toLowerCase().trim() : "";
+        final String cw2 = (w2 != null) ? w2.toLowerCase().trim() : "";
+        final String cw3 = w3.toLowerCase().trim();
+
+        try {
+            SQLiteDatabase db = getWritableDatabase();
+            String sql = "INSERT INTO " + TABLE_NGRAMS + " (" + COLUMN_W1 + ", " + COLUMN_W2 + ", " + COLUMN_W3 + ", " + COLUMN_FREQUENCY + ") " +
+                         "VALUES (?, ?, ?, 1) " +
+                         "ON CONFLICT(" + COLUMN_W1 + ", " + COLUMN_W2 + ", " + COLUMN_W3 + ") DO UPDATE SET " +
+                         COLUMN_FREQUENCY + " = " + COLUMN_FREQUENCY + " + 1";
+            db.execSQL(sql, new Object[]{cw1, cw2, cw3});
+        } catch (Exception e) {
+            logger.recordError("Learning NGram", e);
+        }
+    }
+
+    public Map<String, Integer> getPredictionsFor(String w1, String w2) {
+        Map<String, Integer> predictions = new LinkedHashMap<>();
+        final String cw1 = (w1 != null) ? w1.toLowerCase().trim() : "";
+        final String cw2 = (w2 != null) ? w2.toLowerCase().trim() : "";
+
+        try (SQLiteDatabase db = getReadableDatabase();
+             Cursor cursor = db.query(TABLE_NGRAMS, new String[]{COLUMN_W3, COLUMN_FREQUENCY},
+                     COLUMN_W1 + "=? AND " + COLUMN_W2 + "=?", new String[]{cw1, cw2},
+                     null, null, COLUMN_FREQUENCY + " DESC", "5")) {
+            
+            if (cursor != null) {
+                while (cursor.moveToNext()) {
+                    predictions.put(cursor.getString(0), cursor.getInt(1));
+                }
+            }
+        } catch (Exception e) {
+            logger.recordError("Getting predictions", e);
+        }
+        return predictions;
+    }
+
+    public void removeLearnedWords(Set<String> words) {
+        if (words == null || words.isEmpty()) return;
+        SQLiteDatabase db = null;
+        try {
+            db = getWritableDatabase();
+            db.beginTransaction();
+            for (String word : words) {
+                if (word != null) {
+                    String cleanWord = word.toLowerCase().trim();
+                    db.delete(TABLE_WORDS, COLUMN_WORD + " = ?", new String[]{cleanWord});
+                    db.delete(TABLE_PENDING_WORDS, COLUMN_WORD + " = ?", new String[]{cleanWord});
+                }
+            }
+            db.setTransactionSuccessful();
+        } catch (Exception e) {
+            logger.recordError("Removing learned words", e);
+        } finally {
+            if (db != null) {
+                try { db.endTransaction(); } catch (Exception ignored) {}
+            }
+        }
+    }
+
+    public void removeWord(String word) {
+        if (word == null || word.isEmpty()) return;
+        try {
+            SQLiteDatabase db = getWritableDatabase();
+            db.delete(TABLE_WORDS, COLUMN_WORD + " = ?", new String[]{word.toLowerCase().trim()});
+            // Also clean up associated NGrams if needed
+            db.delete(TABLE_NGRAMS, COLUMN_W3 + " = ?", new String[]{word.toLowerCase().trim()});
+            db.delete(TABLE_PENDING_WORDS, COLUMN_WORD + " = ?", new String[]{word.toLowerCase().trim()});
+        } catch (Exception e) {
+            logger.recordError("Removing word: " + word, e);
+        }
+    }
+
+    public boolean hasLearnedWord(String word) {
+        if (word == null || word.trim().isEmpty()) return false;
+        String cleanWord = word.toLowerCase().trim();
+        try (SQLiteDatabase db = getReadableDatabase();
+             Cursor cursor = db.query(TABLE_WORDS, new String[]{COLUMN_WORD},
+                     COLUMN_WORD + "=?", new String[]{cleanWord},
+                     null, null, null, "1")) {
+            return cursor != null && cursor.moveToFirst();
+        } catch (Exception e) {
+            logger.recordError("Checking learned word: " + cleanWord, e);
+        }
+        return false;
+    }
+
+    public int incrementPendingWordAndGetCount(String word) {
+        if (word == null || word.trim().isEmpty()) return 0;
+        String cleanWord = word.toLowerCase().trim();
+
+        try {
+            SQLiteDatabase db = getWritableDatabase();
+            long now = System.currentTimeMillis();
+            String sql = "INSERT INTO " + TABLE_PENDING_WORDS + " (" + COLUMN_WORD + ", " + COLUMN_FREQUENCY + ", " + COLUMN_LAST_UPDATED + ") " +
+                    "VALUES (?, 1, ?) " +
+                    "ON CONFLICT(" + COLUMN_WORD + ") DO UPDATE SET " +
+                    COLUMN_FREQUENCY + " = " + COLUMN_FREQUENCY + " + 1, " +
+                    COLUMN_LAST_UPDATED + " = ?";
+            db.execSQL(sql, new Object[]{cleanWord, now, now});
+
+            try (Cursor c = db.query(TABLE_PENDING_WORDS, new String[]{COLUMN_FREQUENCY},
+                    COLUMN_WORD + "=?", new String[]{cleanWord},
+                    null, null, null, "1")) {
+                if (c != null && c.moveToFirst()) {
+                    return c.getInt(0);
+                }
+            }
+        } catch (Exception e) {
+            logger.recordError("Incrementing pending word: " + cleanWord, e);
+        }
+        return 0;
+    }
+
+    public void clearPendingWord(String word) {
+        if (word == null || word.trim().isEmpty()) return;
+        String cleanWord = word.toLowerCase().trim();
+        try {
+            SQLiteDatabase db = getWritableDatabase();
+            db.delete(TABLE_PENDING_WORDS, COLUMN_WORD + " = ?", new String[]{cleanWord});
+        } catch (Exception e) {
+            logger.recordError("Clearing pending word: " + cleanWord, e);
+        }
+    }
+
+    public void learnCorrection(String typo, String correction) {
+        if (typo == null || correction == null || typo.equals(correction)) return;
+        final String cleanTypo = typo.toLowerCase().trim();
+        final String cleanCorrection = correction.toLowerCase().trim();
+        
+        try {
+            SQLiteDatabase db = getWritableDatabase();
+            String sql = "INSERT INTO " + TABLE_CORRECTIONS + " (" + COLUMN_TYPO + ", " + COLUMN_CORRECTION + ", " + COLUMN_CORRECTION_COUNT + ") " +
+                         "VALUES (?, ?, 1) " +
+                         "ON CONFLICT(" + COLUMN_TYPO + ", " + COLUMN_CORRECTION + ") DO UPDATE SET " +
+                         COLUMN_CORRECTION_COUNT + " = " + COLUMN_CORRECTION_COUNT + " + 1";
+            
+            db.execSQL(sql, new Object[]{cleanTypo, cleanCorrection});
+        } catch (Exception e) {
+            logger.recordError("Learning correction: " + cleanTypo + "->" + cleanCorrection, e);
+        }
+    }
+
+    public String getCorrectionFor(String typo) {
+        return getCorrectionFor(typo, 1);
+    }
+
+    public String getCorrectionFor(String typo, int minCount) {
+        if (typo == null || typo.isEmpty()) return null;
+        String correction = null;
+        int threshold = Math.max(1, minCount);
+        try (SQLiteDatabase db = getReadableDatabase();
+             Cursor cursor = db.query(TABLE_CORRECTIONS, new String[]{COLUMN_CORRECTION},
+                     COLUMN_TYPO + "=? AND " + COLUMN_CORRECTION_COUNT + ">=?",
+                     new String[]{typo.toLowerCase().trim(), String.valueOf(threshold)},
+                     null, null, COLUMN_CORRECTION_COUNT + " DESC", "1")) {
+            if (cursor != null && cursor.moveToFirst()) {
+                correction = cursor.getString(0);
+            }
+        } catch (Exception e) {
+            logger.recordError("Getting correction for: " + typo, e);
+        }
+        return correction;
+    }
+
+    public Map<String, Long> getLearnedWords() {
+        Map<String, Long> words = new HashMap<>();
+        try (SQLiteDatabase db = getReadableDatabase();
+             Cursor cursor = db.query(TABLE_WORDS, new String[]{COLUMN_WORD, COLUMN_FREQUENCY}, null, null, null, null, COLUMN_FREQUENCY + " DESC")) {
+            if (cursor != null) {
+                while (cursor.moveToNext()) {
+                    words.put(cursor.getString(0), cursor.getLong(1));
+                }
+            }
+        } catch (Exception e) {
+            logger.recordError("Getting learned words", e);
+        }
+        return words;
+    }
+
+    public Map<String, Integer> getLearnedWordsInt() {
+        Map<String, Integer> words = new HashMap<>();
+        try (SQLiteDatabase db = getReadableDatabase();
+             Cursor cursor = db.query(TABLE_WORDS, new String[]{COLUMN_WORD, COLUMN_FREQUENCY}, null, null, null, null, COLUMN_FREQUENCY + " DESC")) {
+            if (cursor != null) {
+                while (cursor.moveToNext()) {
+                    words.put(cursor.getString(0), cursor.getInt(1));
+                }
+            }
+        } catch (Exception e) {
+            logger.recordError("Getting learned words (int)", e);
+        }
+        return words;
+    }
+}

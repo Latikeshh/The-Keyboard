@@ -1,0 +1,24 @@
+<resources>
+    <!-- Base application theme. -->
+    <style name="Base.Theme.LakiKeyboard" parent="Theme.MaterialComponents.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/primary_color</item>
+        <item name="colorPrimaryVariant">@color/primary_dark</item>
+        <item name="colorSecondary">@color/accent_color</item>
+        <item name="android:windowBackground">@color/background_main</item>
+    </style>
+
+    <style name="Theme.LakiKeyboard" parent="Base.Theme.LakiKeyboard" />
+
+    <!-- Specific Theme variants requested -->
+    <style name="AppTheme.Light" parent="Theme.MaterialComponents.Light.NoActionBar">
+        <item name="colorPrimary">@color/primary_color</item>
+        <item name="android:windowBackground">#F5F5F5</item>
+    </style>
+
+    <style name="AppTheme.Dark" parent="Theme.MaterialComponents.NoActionBar">
+        <item name="colorPrimary">@color/primary_color</item>
+        <item name="android:windowBackground">#121212</item>
+    </style>
+
+    <style name="AppTheme.System" parent="Theme.LakiKeyboard" />
+</resources>

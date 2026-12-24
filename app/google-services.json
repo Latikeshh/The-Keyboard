@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "899610293328",
+    "project_id": "keyboard-5a8f4",
+    "storage_bucket": "keyboard-5a8f4.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:899610293328:android:9ed7a3f8170b14d3378d55",
+        "android_client_info": {
+          "package_name": "com.laki.keyboard"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCi2j93iUWjka3Z0u9OBktE3Rx6x_A3bwM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
