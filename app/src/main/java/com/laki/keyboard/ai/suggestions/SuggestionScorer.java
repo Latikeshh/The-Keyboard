@@ -77,12 +77,25 @@ public class SuggestionScorer {
                 + (prefixFactor * 0.16)
                 + (lengthFactor * 0.12);
 
+        // Boost database shortcut items (frequency >= 3000)
+        if (item.getFrequencyOfSuggestionInDict() >= 3000) {
+            confidence += 0.25;
+        }
+
+        // Boost confidence significantly for exact matches (shortcuts / exact typed words)
+        // and valid prefix completion matches (e.g. notifi -> notification)
+        if (suggestion.equalsIgnoreCase(typed)) {
+            confidence += 0.30;
+        } else if (typed.length() >= 2 && suggestion.startsWith(typed)) {
+            confidence += 0.20;
+        }
+
         // Penalize repetitive noisy words.
         if (suggestion.matches(".*(.)\\1\\1.*")) {
             confidence -= 0.25;
         }
 
-        return Math.max(0.0, Math.min(1.0, confidence));
+        return Math.max(0.0, Math.min(1.2, confidence));
     }
 
     private boolean isProximityMatch(String typed, String suggestion) {

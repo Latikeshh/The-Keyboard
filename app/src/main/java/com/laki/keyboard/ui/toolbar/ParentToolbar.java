@@ -235,6 +235,18 @@ public class ParentToolbar extends LinearLayout {
         }
     }
 
+    public void setLoading(boolean loading, String message) {
+        try {
+            suggestionStrip.setLoading(loading, message);
+        } catch (Exception e) {
+            LakiLogger.e("Error in setLoading of ParentToolbar", e);
+        }
+    }
+
+    public void setLoading(boolean loading) {
+        setLoading(loading, "Syncing dictionary...");
+    }
+
     public ToolbarCanvasView getToolbar() {
         return toolbar;
     }

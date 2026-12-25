@@ -15,7 +15,6 @@ import android.view.View;
 
 import com.laki.keyboard.managers.AppThemeManager;
 import com.laki.keyboard.managers.OverallShared;
-import com.laki.keyboard.managers.StatsManager;
 import com.laki.keyboard.models.Key;
 import com.laki.keyboard.models.KeyShow;
 import com.laki.keyboard.ui.canvas.BaseCanvasView;

@@ -9,10 +9,12 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class KeyboardImprovementAdapter {
+    private final Context context;
     private final KeyboardLearningEngine learningEngine;
     private List<String> cachedPreferredWords;
 
     public KeyboardImprovementAdapter(Context context) {
+        this.context = context != null ? context.getApplicationContext() : null;
         this.learningEngine = new KeyboardLearningEngine(context);
         refreshCache();
     }
@@ -27,15 +29,43 @@ public class KeyboardImprovementAdapter {
      */
     public List<String> improveSuggestions(List<String> originalSuggestions, String currentWord) {
         List<String> improved = new ArrayList<>();
-        
-        // 1. AI Emoji Injection
-        if (currentWord != null && !currentWord.isEmpty()) {
-            List<String> emojis = EmojiIntelligence.getInstance().getEmojiSuggestions(currentWord);
-            improved.addAll(emojis);
+
+        // 0. Absolute Top Priority (#1): Exact & Prefix Shortcut Expansions
+        if (currentWord != null && !currentWord.trim().isEmpty() && context != null) {
+            String exactExpansion = UserDictionaryDatabase.getInstance(context).getShortcutExpansion(currentWord);
+            if (exactExpansion == null) {
+                exactExpansion = com.laki.keyboard.ai.loaders.SQLiteDictionaryHelper.getInstance(context).getShortcutExpansion(currentWord);
+            }
+            if (exactExpansion != null && !exactExpansion.trim().isEmpty()) {
+                String casedShortcut = matchCase(exactExpansion, currentWord);
+                if (!improved.contains(casedShortcut)) {
+                    improved.add(casedShortcut);
+                }
+            }
+
+            // Include prefix shortcut expansions for partial typing (e.g. "br" -> "Be right back!")
+            List<String> prefixUserShortcuts = UserDictionaryDatabase.getInstance(context).getPrefixShortcuts(currentWord, 3);
+            for (String pExp : prefixUserShortcuts) {
+                if (pExp != null && !pExp.trim().isEmpty()) {
+                    String casedP = matchCase(pExp, currentWord);
+                    if (!improved.contains(casedP)) {
+                        improved.add(casedP);
+                    }
+                }
+            }
+            List<String> prefixDbShortcuts = com.laki.keyboard.ai.loaders.SQLiteDictionaryHelper.getInstance(context).getPrefixShortcuts(currentWord, 3);
+            for (String pExp : prefixDbShortcuts) {
+                if (pExp != null && !pExp.trim().isEmpty()) {
+                    String casedP = matchCase(pExp, currentWord);
+                    if (!improved.contains(casedP)) {
+                        improved.add(casedP);
+                    }
+                }
+            }
         }
-        
-        // 2. Prioritize User Learned Words
-        if (cachedPreferredWords != null) {
+
+        // 1. Prioritize User Learned Words
+        if (cachedPreferredWords != null && originalSuggestions != null) {
             for (String preferred : cachedPreferredWords) {
                 if (containsIgnoreCase(originalSuggestions, preferred) && !improved.contains(preferred)) {
                     improved.add(matchCase(preferred, currentWord));
@@ -43,11 +73,23 @@ public class KeyboardImprovementAdapter {
             }
         }
 
-        // 3. Add remaining suggestions with correct casing
-        for (String s : originalSuggestions) {
-            String cased = matchCase(s, currentWord);
-            if (!improved.contains(cased)) {
-                improved.add(cased);
+        // 2. Add text suggestions with correct casing (exact matches & shortcuts take top priority)
+        if (originalSuggestions != null) {
+            for (String s : originalSuggestions) {
+                String cased = matchCase(s, currentWord);
+                if (!improved.contains(cased)) {
+                    improved.add(cased);
+                }
+            }
+        }
+
+        // 3. Inject AI Emoji Suggestions after top text suggestions
+        if (currentWord != null && !currentWord.isEmpty()) {
+            List<String> emojis = EmojiIntelligence.getInstance().getEmojiSuggestions(currentWord);
+            for (String emoji : emojis) {
+                if (!improved.contains(emoji)) {
+                    improved.add(emoji);
+                }
             }
         }
 

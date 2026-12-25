@@ -1,31 +1,7 @@
 package com.laki.keyboard.games.wordboard;
 
-import com.laki.keyboard.ai.dictionaries.words.english.AWordDictionary;
-import com.laki.keyboard.ai.dictionaries.words.english.BWordDictionary;
-import com.laki.keyboard.ai.dictionaries.words.english.CWordDictionary;
-import com.laki.keyboard.ai.dictionaries.words.english.DWordDictionary;
-import com.laki.keyboard.ai.dictionaries.words.english.EWordDictionary;
-import com.laki.keyboard.ai.dictionaries.words.english.FWordDictionary;
-import com.laki.keyboard.ai.dictionaries.words.english.GWordDictionary;
-import com.laki.keyboard.ai.dictionaries.words.english.HWordDictionary;
-import com.laki.keyboard.ai.dictionaries.words.english.IWordDictionary;
-import com.laki.keyboard.ai.dictionaries.words.english.JWordDictionary;
-import com.laki.keyboard.ai.dictionaries.words.english.KWordDictionary;
-import com.laki.keyboard.ai.dictionaries.words.english.LWordDictionary;
-import com.laki.keyboard.ai.dictionaries.words.english.MWordDictionary;
-import com.laki.keyboard.ai.dictionaries.words.english.NWordDictionary;
-import com.laki.keyboard.ai.dictionaries.words.english.OWordDictionary;
-import com.laki.keyboard.ai.dictionaries.words.english.PWordDictionary;
-import com.laki.keyboard.ai.dictionaries.words.english.QWordDictionary;
-import com.laki.keyboard.ai.dictionaries.words.english.RWordDictionary;
-import com.laki.keyboard.ai.dictionaries.words.english.SWordDictionary;
-import com.laki.keyboard.ai.dictionaries.words.english.TWordDictionary;
-import com.laki.keyboard.ai.dictionaries.words.english.UWordDictionary;
-import com.laki.keyboard.ai.dictionaries.words.english.VWordDictionary;
-import com.laki.keyboard.ai.dictionaries.words.english.WWordDictionary;
-import com.laki.keyboard.ai.dictionaries.words.english.XWordDictionary;
-import com.laki.keyboard.ai.dictionaries.words.english.YWordDictionary;
-import com.laki.keyboard.ai.dictionaries.words.english.ZWordDictionary;
+import android.content.Context;
+import com.laki.keyboard.ai.loaders.SQLiteDictionaryHelper;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -159,6 +135,10 @@ public class WordBoardEngine {
     }
 
     public static List<String> getRandomWords(int count) {
+        return getRandomWords(null, count);
+    }
+
+    public static List<String> getRandomWords(Context context, int count) {
         List<String> selectedWords = new ArrayList<>();
         List<Character> allLetters = new ArrayList<>();
         for (char c = 'A'; c <= 'Z'; c++) allLetters.add(c);
@@ -168,7 +148,7 @@ public class WordBoardEngine {
         for (char letter : allLetters) {
             if (selectedWords.size() >= count) break;
             
-            List<String> wordsFromDict = getWordsFromDictionary(letter);
+            List<String> wordsFromDict = getWordsFromDictionary(context, letter);
             if (!wordsFromDict.isEmpty()) {
                 Collections.shuffle(wordsFromDict);
                 for (String w : wordsFromDict) {
@@ -205,43 +185,16 @@ public class WordBoardEngine {
         return selectedWords;
     }
 
-    private static List<String> getWordsFromDictionary(char letter) {
+    private static List<String> getWordsFromDictionary(Context context, char letter) {
         letter = Character.toUpperCase(letter);
         if (dictCache.containsKey(letter)) return dictCache.get(letter);
 
-        Map<String, Byte> dict = null;
-        switch (letter) {
-            case 'A': dict = AWordDictionary.getDictionary(); break;
-            case 'B': dict = BWordDictionary.getDictionary(); break;
-            case 'C': dict = CWordDictionary.getDictionary(); break;
-            case 'D': dict = DWordDictionary.getDictionary(); break;
-            case 'E': dict = EWordDictionary.getDictionary(); break;
-            case 'F': dict = FWordDictionary.getDictionary(); break;
-            case 'G': dict = GWordDictionary.getDictionary(); break;
-            case 'H': dict = HWordDictionary.getDictionary(); break;
-            case 'I': dict = IWordDictionary.getDictionary(); break;
-            case 'J': dict = JWordDictionary.getDictionary(); break;
-            case 'K': dict = KWordDictionary.getDictionary(); break;
-            case 'L': dict = LWordDictionary.getDictionary(); break;
-            case 'M': dict = MWordDictionary.getDictionary(); break;
-            case 'N': dict = NWordDictionary.getDictionary(); break;
-            case 'O': dict = OWordDictionary.getDictionary(); break;
-            case 'P': dict = PWordDictionary.getDictionary(); break;
-            case 'Q': dict = QWordDictionary.getDictionary(); break;
-            case 'R': dict = RWordDictionary.getDictionary(); break;
-            case 'S': dict = SWordDictionary.getDictionary(); break;
-            case 'T': dict = TWordDictionary.getDictionary(); break;
-            case 'U': dict = UWordDictionary.getDictionary(); break;
-            case 'V': dict = VWordDictionary.getDictionary(); break;
-            case 'W': dict = WWordDictionary.getDictionary(); break;
-            case 'X': dict = XWordDictionary.getDictionary(); break;
-            case 'Y': dict = YWordDictionary.getDictionary(); break;
-            case 'Z': dict = ZWordDictionary.getDictionary(); break;
-        }
-
         List<String> words = new ArrayList<>();
-        if (dict != null) {
-            words.addAll(dict.keySet());
+        if (context != null) {
+            Map<String, Integer> dict = SQLiteDictionaryHelper.getInstance(context).getWordsByLetter(letter);
+            if (dict != null) {
+                words.addAll(dict.keySet());
+            }
         }
         dictCache.put(letter, words);
         return words;

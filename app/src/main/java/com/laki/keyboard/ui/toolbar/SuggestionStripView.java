@@ -44,6 +44,10 @@ public class SuggestionStripView extends FrameLayout {
     private float pasteButtonWidth = 0;
     private final String pasteText = "Paste";
 
+    // Loading State specific
+    private boolean isLoading = false;
+    private String loadingMessage = "Syncing dictionary...";
+
     public interface OnSuggestionEventListener {
         void onSuggestionClick(String word);
         void onPasteClick();
@@ -199,6 +203,27 @@ public class SuggestionStripView extends FrameLayout {
         }
     }
 
+    public void setLoading(boolean loading, String message) {
+        try {
+            this.isLoading = loading;
+            if (message != null && !message.isEmpty()) {
+                this.loadingMessage = message;
+            }
+            calculateWidths();
+            invalidate();
+        } catch (Exception e) {
+            LakiLogger.e("Error in setLoading of SuggestionStripView", e);
+        }
+    }
+
+    public void setLoading(boolean loading) {
+        setLoading(loading, "Syncing dictionary...");
+    }
+
+    public boolean isLoading() {
+        return isLoading;
+    }
+
     public void setPasteButtonVisible(boolean visible) {
         if (this.showPasteButton != visible) {
             this.showPasteButton = visible;
@@ -228,6 +253,15 @@ public class SuggestionStripView extends FrameLayout {
             }
 
             textPaint.setTextSize(height * 0.4f);
+            if (suggestions.isEmpty() && isLoading) {
+                float badgePadding = 16 * Variables.density;
+                float dotSize = 6 * Variables.density;
+                textPaint.setTextSize(height * 0.35f);
+                float msgWidth = textPaint.measureText(loadingMessage);
+                totalContentWidth += (badgePadding + dotSize + 8 * Variables.density + msgWidth + badgePadding);
+                return;
+            }
+
             if (suggestions.isEmpty()) return;
 
             float padding = 40 * Variables.density;
@@ -311,6 +345,36 @@ public class SuggestionStripView extends FrameLayout {
                 if (!suggestions.isEmpty() && !isGlassMode) {
                     canvas.drawLine(currentX, height * 0.2f, currentX, height * 0.8f, dividerPaint);
                 }
+            }
+
+            // Draw Loading Indicator if suggestions are empty and isLoading is true
+            if (suggestions.isEmpty() && isLoading) {
+                textPaint.setTextSize(height * 0.35f);
+                float textY = height / 2f - ((textPaint.descent() + textPaint.ascent()) / 2);
+                float textWidth = textPaint.measureText(loadingMessage);
+                float badgePadding = 14 * density;
+                float dotRadius = 4 * density;
+
+                RectF badgeRect = new RectF(currentX + 3 * density, 4 * density, currentX + badgePadding + dotRadius * 2 + 8 * density + textWidth + badgePadding - 3 * density, height - 4 * density);
+
+                if (isGlassMode) {
+                    com.laki.keyboard.ui.glass.LiquidGlassUtils.drawLiquidGlassKey(getContext(), canvas, badgeRect, 12f, false, false);
+                } else {
+                    Paint badgeBgPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+                    badgeBgPaint.setColor(0x20888888);
+                    canvas.drawRoundRect(badgeRect, 12 * density, 12 * density, badgeBgPaint);
+                }
+
+                // Pulse dot
+                Paint dotPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+                dotPaint.setColor(0xFF4CAF50);
+                canvas.drawCircle(currentX + badgePadding + dotRadius, height / 2f, dotRadius, dotPaint);
+
+                int sugTextClr = isGlassMode ? com.laki.keyboard.ui.glass.LiquidGlassUtils.COLOR_GLASS_TEXT : textColor;
+                textPaint.setColor(sugTextClr);
+                if (isGlassMode) com.laki.keyboard.ui.glass.LiquidGlassUtils.applyLegibilityShadow(getContext(), textPaint);
+                canvas.drawText(loadingMessage, currentX + badgePadding + dotRadius * 2 + 8 * density, textY, textPaint);
+                return;
             }
 
             // 2. Draw Suggestions

@@ -12,6 +12,7 @@ import androidx.activity.OnBackPressedCallback;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
 
+import com.laki.keyboard.ai.loaders.GitHubDictionaryDownloader;
 import com.laki.keyboard.core.SymSpellSingleton;
 import com.laki.keyboard.managers.OverallShared;
 import com.laki.keyboard.models.SettingsItem;
@@ -23,6 +24,8 @@ import com.laki.keyboard.utils.helpers.LakiLogger;
 import com.laki.keyboard.utils.helpers.Navigator;
 import com.laki.keyboard.utils.ui.icon.IconType;
 
+import java.io.File;
+
 public class MainActivity extends BaseSettingsActivity {
 
     private static final int CONTACTS_PERMISSION_CODE = 101;
@@ -31,8 +34,9 @@ public class MainActivity extends BaseSettingsActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
-        // Initialize AI Engine and trigger background GitHub dictionary sync on app open
+        // Initialize AI Engine and check/download dictionary database from GitHub
         SymSpellSingleton.init(this);
+        checkAndDownloadDictionaryDatabase();
 
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override
@@ -44,6 +48,23 @@ public class MainActivity extends BaseSettingsActivity {
 
         checkAndRequestContactsPermissionAuto();
         checkWhatsNew();
+    }
+
+    /**
+     * Checks if dictionary.db exists in internal storage.
+     * If missing or empty, triggers asynchronous download from GitHub.
+     */
+    private void checkAndDownloadDictionaryDatabase() {
+        try {
+            File dictDir = new File(getFilesDir(), "dictionaries");
+            File localDb = new File(dictDir, "dictionary.db");
+            if (!localDb.exists() || localDb.length() == 0) {
+                LakiLogger.d("MainActivity: Internal storage does not have dictionary.db. Downloading from GitHub...");
+            }
+            GitHubDictionaryDownloader.getInstance().syncManifestAndCoreAsync(getApplicationContext());
+        } catch (Exception e) {
+            LakiLogger.e("Error checking/downloading dictionary database in MainActivity", e);
+        }
     }
 
     @Override

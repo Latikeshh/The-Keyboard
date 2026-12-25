@@ -95,7 +95,7 @@ public class WordBoardActivity extends BaseGameActivity implements WordSelector.
         tvScore.setText("Score: " + score);
         updateTimerText();
 
-        List<String> words = WordBoardEngine.getRandomWords(10);
+        List<String> words = WordBoardEngine.getRandomWords(this, 10);
         engine = new WordBoardEngine(10, 10, words);
         wordSelector = new WordSelector();
         wordSelector.setOnSelectionListener(this);

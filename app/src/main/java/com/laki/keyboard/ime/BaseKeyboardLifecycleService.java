@@ -93,6 +93,17 @@ abstract class BaseKeyboardLifecycleService extends InputMethodService implement
         KeyboardAnalyticsTracker.init(this);
         improvementAdapter = new KeyboardImprovementAdapter(this);
 
+        com.laki.keyboard.ai.loaders.GitHubDictionaryDownloader.getInstance().addOnSyncListener(syncing -> {
+            mainHandler.post(() -> {
+                if (rootLayout != null) {
+                    rootLayout.getTopToolbar().setLoading(syncing, "Syncing dictionary...");
+                    if (!syncing) {
+                        updateSuggestions();
+                    }
+                }
+            });
+        });
+
         currentLanguage = OverallShared.getInstance(this).getString("selected_lang", "English");
         AIEngine.getInstance().setLanguage(currentLanguage);
         AIEngine.getInstance().preloadDictionaries("adk");

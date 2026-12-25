@@ -190,9 +190,16 @@ abstract class BaseKeyboardSuggestionsService extends BaseKeyboardLifecycleServi
                     }
                 }
             }
+            final boolean isSyncing = com.laki.keyboard.ai.loaders.GitHubDictionaryDownloader.getInstance().isSyncing();
+            final List<String> improved = improvementAdapter.improveSuggestions(suggestionStrings, currentWord);
             mainHandler.post(() -> {
                 if (rootLayout != null) {
-                    rootLayout.getTopToolbar().setSuggestions(improvementAdapter.improveSuggestions(suggestionStrings, currentWord));
+                    if (improved.isEmpty() && isSyncing) {
+                        rootLayout.getTopToolbar().setLoading(true, "Syncing dictionary...");
+                    } else {
+                        rootLayout.getTopToolbar().setLoading(false);
+                    }
+                    rootLayout.getTopToolbar().setSuggestions(improved);
                 }
             });
         });

@@ -15,6 +15,8 @@ import java.io.InputStreamReader;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.security.MessageDigest;
+import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -27,8 +29,13 @@ public class GitHubDictionaryDownloader {
     private static final String BASE_URL = "https://raw.githubusercontent.com/Latikeshh/dictionary/main/";
     private static GitHubDictionaryDownloader instance;
 
+    public interface OnSyncListener {
+        void onSyncStateChanged(boolean syncing);
+    }
+
+    private final List<OnSyncListener> listeners = new CopyOnWriteArrayList<>();
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
-    private boolean isSyncing = false;
+    private volatile boolean isSyncing = false;
 
     public static synchronized GitHubDictionaryDownloader getInstance() {
         if (instance == null) {
@@ -39,31 +46,59 @@ public class GitHubDictionaryDownloader {
 
     private GitHubDictionaryDownloader() {}
 
+    public void addOnSyncListener(OnSyncListener listener) {
+        if (listener != null && !listeners.contains(listener)) {
+            listeners.add(listener);
+        }
+    }
+
+    public void removeOnSyncListener(OnSyncListener listener) {
+        if (listener != null) {
+            listeners.remove(listener);
+        }
+    }
+
+    public boolean isSyncing() {
+        return isSyncing;
+    }
+
+    private void notifySyncState(boolean syncing) {
+        for (OnSyncListener l : listeners) {
+            try {
+                l.onSyncStateChanged(syncing);
+            } catch (Exception e) {
+                LakiLogger.e("Error notifying sync listener", e);
+            }
+        }
+    }
+
     /**
      * Performs background check on GitHub manifest.json and downloads updated dictionary.db if new version available.
      */
     public synchronized void syncManifestAndCoreAsync(Context context) {
         if (context == null || isSyncing) return;
         isSyncing = true;
+        notifySyncState(true);
 
         executor.execute(() -> {
             try {
                 LakiLogger.d("Checking GitHub for dictionary.db updates...");
                 String manifestStr = fetchUrlString();
-                if (manifestStr == null || manifestStr.isEmpty()) {
-                    LakiLogger.d("Manifest not reachable or empty.");
-                    return;
-                }
+                String dbFileName = "dictionary.db";
+                String remoteMd5 = "";
+                String downloadUrl = "https://github.com/Latikeshh/dictionary/releases/download/v1.1/dictionary.db";
 
-                JSONObject manifestJson = new JSONObject(manifestStr);
-                if (!manifestJson.has("database")) {
-                    LakiLogger.d("Manifest does not contain 'database' entry.");
-                    return;
+                if (manifestStr != null && !manifestStr.isEmpty()) {
+                    try {
+                        JSONObject manifestJson = new JSONObject(manifestStr);
+                        if (manifestJson.has("database")) {
+                            JSONObject dbMeta = manifestJson.getJSONObject("database");
+                            dbFileName = dbMeta.optString("file", "dictionary.db");
+                            remoteMd5 = dbMeta.optString("md5", "");
+                            downloadUrl = dbMeta.optString("download_url", downloadUrl);
+                        }
+                    } catch (Exception ignored) {}
                 }
-
-                JSONObject dbMeta = manifestJson.getJSONObject("database");
-                String dbFileName = dbMeta.optString("file", "dictionary.db");
-                String remoteMd5 = dbMeta.optString("md5", "");
 
                 File dictDir = new File(context.getFilesDir(), "dictionaries");
                 if (!dictDir.exists()) {
@@ -80,9 +115,9 @@ public class GitHubDictionaryDownloader {
                     }
                 }
 
-                LakiLogger.d("Downloading updated " + dbFileName + " from GitHub...");
+                LakiLogger.d("Downloading " + dbFileName + " from " + downloadUrl);
                 File tmpFile = new File(dictDir, "dictionary.db.tmp");
-                boolean downloaded = downloadFile(BASE_URL + dbFileName, tmpFile);
+                boolean downloaded = downloadFile(downloadUrl, tmpFile);
 
                 if (downloaded && tmpFile.exists() && tmpFile.length() > 0) {
                     boolean replaced = SQLiteDictionaryHelper.getInstance(context).replaceDatabaseFile(tmpFile);
@@ -99,6 +134,7 @@ public class GitHubDictionaryDownloader {
                 LakiLogger.e("Error syncing dictionary.db from GitHub", e);
             } finally {
                 isSyncing = false;
+                notifySyncState(false);
             }
         });
     }

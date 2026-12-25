@@ -13,10 +13,8 @@ import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
-import android.widget.TextView;
 
 import com.laki.keyboard.BuilddConfig;
-import com.laki.keyboard.ai.dictionaries.DictionaryStats;
 import com.laki.keyboard.ui.components.LakiButton;
 import com.laki.keyboard.ui.components.LakiDialog;
 import com.laki.keyboard.ui.components.LakiEditText;
@@ -52,14 +50,30 @@ public class SecretMenu extends BaseActivity {
 
         LakiView.padding(LakiLayout.add(root, LakiText.centerBody(this, "Welcome to the hidden settings.\nManage your custom dictionary & components."), MATCH, WRAP), 0, 20, 0, 40);
 
-        // Word Stats Section
-        long totalWordsCount = DictionaryStats.getTotalWordsCount();
-        TextView tvWordCount = LakiLayout.add(root, LakiText.status(this, "Total Built-in Words: " + totalWordsCount, Color.CYAN), MATCH, WRAP);
-        tvWordCount.setGravity(Gravity.CENTER);
-        LakiView.padding(tvWordCount, 0, 10, 0, 20);
+        // Detailed GitHub Dictionary Card Section
+        LakiLayout.add(root, LakiText.header(this, "Dictionary Dashboard"), MATCH, WRAP);
+
+        final View[] cardHolder = new View[1];
+        Runnable refreshAction = new Runnable() {
+            @Override
+            public void run() {
+                if (cardHolder[0] != null) {
+                    int idx = root.indexOfChild(cardHolder[0]);
+                    root.removeView(cardHolder[0]);
+                    View newCard = com.laki.keyboard.ui.components.DictionaryStatsViewBuilder.buildCardView(SecretMenu.this, this);
+                    cardHolder[0] = newCard;
+                    root.addView(newCard, idx);
+                }
+            }
+        };
+
+        View cardView = com.laki.keyboard.ui.components.DictionaryStatsViewBuilder.buildCardView(this, refreshAction);
+        cardHolder[0] = cardView;
+        LakiParams.margin(cardView, 0, 12, 0, 20);
+        root.addView(cardView);
 
         // Component Testing Section
-        LakiView.padding(LakiLayout.add(root, LakiText.header(this, "Component Tools"), MATCH, WRAP), 0, 30, 0, 10);
+        LakiView.padding(LakiLayout.add(root, LakiText.header(this, "Component Tools"), MATCH, WRAP), 0, 20, 0, 10);
 
         Button btnBubble = LakiLayout.add(root, LakiButton.secondary(this, "Test BubbleView Text"), MATCH, WRAP);
         btnBubble.setOnClickListener(v -> showBubbleTestDialog());

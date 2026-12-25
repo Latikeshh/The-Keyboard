@@ -1,25 +1,38 @@
 package com.laki.keyboard.ai.engine;
 
 import android.content.Context;
-import android.view.textservice.*;
+import android.view.textservice.SentenceSuggestionsInfo;
+import android.view.textservice.SpellCheckerSession;
+import android.view.textservice.SuggestionsInfo;
+import android.view.textservice.TextInfo;
+import android.view.textservice.TextServicesManager;
 
 import com.laki.keyboard.ai.ContextManager;
-import com.laki.keyboard.ai.correction.*;
+import com.laki.keyboard.ai.correction.CorrectionEngine;
+import com.laki.keyboard.ai.correction.CorrectionLearner;
+import com.laki.keyboard.ai.dictionaries.DictionaryCall;
+import com.laki.keyboard.ai.dictionaries.ngram.PhraseEngine;
 import com.laki.keyboard.ai.languages.HinglishToDevanagariEngine;
 import com.laki.keyboard.ai.neural.core.NeuralEngine;
 import com.laki.keyboard.ai.safety.StrictOfflineLearningGuard;
 import com.laki.keyboard.ai.safety.WordSafetyDecision;
+import com.laki.keyboard.ai.spellcheck.SymSpell;
+import com.laki.keyboard.ai.spellcheck.SymSpellBuilder;
+import com.laki.keyboard.ai.spellcheck.Verbosity;
+import com.laki.keyboard.ai.spellcheck.apis.SuggestItem;
 import com.laki.keyboard.ai.suggestions.SuggestionScorer;
 import com.laki.keyboard.ai.suggestions.filter.SuggestionFilterPipeline;
 import com.laki.keyboard.base.BaseLakiComponent;
-import com.laki.keyboard.managers.*;
-import com.laki.keyboard.ai.dictionaries.*;
-import com.laki.keyboard.ai.dictionaries.ngram.PhraseEngine;
-import com.laki.keyboard.ai.spellcheck.*;
-import com.laki.keyboard.ai.spellcheck.apis.SuggestItem;
-import com.laki.keyboard.ai.dictionaries.DictionaryCall;
+import com.laki.keyboard.managers.EmailManager;
+import com.laki.keyboard.managers.UserDictionaryDatabase;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -118,15 +131,29 @@ public class AIEngine extends BaseLakiComponent implements SpellCheckerSession.S
 
         dictionaryExecutor.execute(() -> {
             try {
-                Map<String, Byte> dict = DictionaryCall.getDictionaryByLetter(appContext, firstChar);
-                if (dict != null) {
+                Map<String, Integer> dict = DictionaryCall.getDictionaryByLetter(appContext, firstChar);
+                if (dict != null && !dict.isEmpty()) {
                     loadDictionary(dict);
+                    preloadNextLetters(firstChar);
+                } else {
+                    synchronized (loadedPrefixes) {
+                        loadedPrefixes.remove(firstChar);
+                    }
                 }
-                preloadNextLetters(firstChar);
             } catch (Exception e) {
+                synchronized (loadedPrefixes) {
+                    loadedPrefixes.remove(firstChar);
+                }
                 recordError("Dictionary Loading for " + firstChar, e);
             }
         });
+    }
+
+    public void resetLoadedPrefixes() {
+        synchronized (loadedPrefixes) {
+            loadedPrefixes.clear();
+        }
+        recordInfo("Dictionary prefix cache reset after database update.");
     }
 
     // 🔥 SMART PRELOAD
@@ -174,9 +201,9 @@ public class AIEngine extends BaseLakiComponent implements SpellCheckerSession.S
         }
     }
 
-    private void loadDictionary(Map<String, Byte> dictionary) {
+    private void loadDictionary(Map<String, Integer> dictionary) {
         if (dictionary == null || symSpell == null) return;
-        for (Map.Entry<String, Byte> entry : dictionary.entrySet()) {
+        for (Map.Entry<String, Integer> entry : dictionary.entrySet()) {
             symSpell.addWord(entry.getKey(), entry.getValue().longValue());
         }
         dictionary.clear();
@@ -288,18 +315,48 @@ public class AIEngine extends BaseLakiComponent implements SpellCheckerSession.S
 
         ensureDictionaryLoaded(currentWord);
 
-        // ⚡ Skip heavy processing for single letter
-        if (currentWord.length() == 1) {
-            return Collections.emptyList();
-        }
-
         try {
+            List<SuggestionScorer.ScoredSuggestion> finalScored = new ArrayList<>();
+
+            // 0. High Priority Shortcut Lookup (Exact & Prefix from User DB -> SQLite GitHub DB)
+            String shortcutExpansion = null;
+            if (db != null) {
+                shortcutExpansion = db.getShortcutExpansion(currentWord);
+            }
+            if (shortcutExpansion == null && appContext != null) {
+                shortcutExpansion = com.laki.keyboard.ai.loaders.SQLiteDictionaryHelper.getInstance(appContext).getShortcutExpansion(currentWord);
+            }
+            if (shortcutExpansion != null && !shortcutExpansion.trim().isEmpty()) {
+                finalScored.add(new SuggestionScorer.ScoredSuggestion(shortcutExpansion, 1.50, false));
+            }
+
+            // Also check prefix shortcut matches (e.g. typing "br" matches "Be right back!")
+            if (db != null) {
+                List<String> prefixShortcuts = db.getPrefixShortcuts(currentWord, 3);
+                for (String pExp : prefixShortcuts) {
+                    if (pExp != null && !pExp.equalsIgnoreCase(shortcutExpansion)) {
+                        finalScored.add(new SuggestionScorer.ScoredSuggestion(pExp, 1.25, false));
+                    }
+                }
+            }
+            if (appContext != null) {
+                List<String> prefixShortcuts = com.laki.keyboard.ai.loaders.SQLiteDictionaryHelper.getInstance(appContext).getPrefixShortcuts(currentWord, 3);
+                for (String pExp : prefixShortcuts) {
+                    if (pExp != null && !pExp.equalsIgnoreCase(shortcutExpansion)) {
+                        finalScored.add(new SuggestionScorer.ScoredSuggestion(pExp, 1.25, false));
+                    }
+                }
+            }
+
+            // ⚡ Skip heavy spellcheck processing for single letter, but preserve 1-letter shortcuts
+            if (currentWord.length() == 1) {
+                return finalScored;
+            }
+
             List<String> guesses = guesser.guess(currentWord, inputType);
             if (spellCheckerSession != null) {
                 spellCheckerSession.getSuggestions(new TextInfo(currentWord), 3);
             }
-
-            List<SuggestionScorer.ScoredSuggestion> finalScored = new ArrayList<>();
 
             if (!"English".equals(currentLanguage)) {
                 List<String> devanagariVariants = devanagariEngine.transliterate(currentWord);
@@ -312,6 +369,29 @@ public class AIEngine extends BaseLakiComponent implements SpellCheckerSession.S
 
             List<SuggestItem> items = new ArrayList<>();
 
+            // 1. Direct Prefix Autocomplete from SQLite Database with shortcut boost preservation
+            if (appContext != null) {
+                List<SuggestItem> prefixSuggestItems = com.laki.keyboard.ai.loaders.SQLiteDictionaryHelper.getInstance(appContext).getPrefixSuggestItems(currentWord, 10);
+                if (prefixSuggestItems != null && !prefixSuggestItems.isEmpty()) {
+                    items.addAll(prefixSuggestItems);
+                }
+            }
+
+            // 2. Direct Prefix Autocomplete from loaded SymSpell Lexicon
+            if (symSpell != null && symSpell.getUnigramLexicon() != null) {
+                final String lowerCurrent = currentWord.toLowerCase();
+                int count = 0;
+                for (Map.Entry<String, Long> entry : symSpell.getUnigramLexicon().entrySet()) {
+                    String uWord = entry.getKey();
+                    if (uWord != null && uWord.startsWith(lowerCurrent)) {
+                        items.add(new SuggestItem(uWord, 0, entry.getValue()));
+                        count++;
+                        if (count >= 15) break;
+                    }
+                }
+            }
+
+            // 3. SymSpell Typo & Distance Search
             items.addAll(symSpell.lookup(currentWord, Verbosity.CLOSEST));
 
             List<String> phoneticVariants = devanagariEngine.getPhoneticVariants(currentWord);
@@ -326,8 +406,6 @@ public class AIEngine extends BaseLakiComponent implements SpellCheckerSession.S
 
             List<String> proximityVariants = KeyboardProximity.getProximityVariants(currentWord);
             for (String variant : proximityVariants) {
-                // For each variant, ensure its corresponding A-Z dictionary is loaded.
-                // This is crucial if the first letter was fat-clicked!
                 ensureDictionaryLoaded(variant);
                 List<SuggestItem> proximityItems = symSpell.lookup(variant, Verbosity.TOP);
                 if (!proximityItems.isEmpty()) {

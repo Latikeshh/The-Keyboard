@@ -118,7 +118,7 @@ The-Keyboard/
 │       │   │   ├── gauss_iir_neon.cpp # ARM NEON accelerated Gaussian filter
 │       │   │   └── chromatic_aberration.cpp # Shader post-processing
 │       │   ├── assets/                # Dictionary databases, datasets, & word lists
-│       │   ├── java/                  # Source packages (AI, Core IME, Games, UI, Utils)
+│       │   ├── java/com/laki/keyboard/
 │       │   │   ├── ai/                # SymSpell, N-grams, Safety Gate, Neural Reranker
 │       │   │   ├── core/              # InputMethodService implementation
 │       │   │   ├── games/             # WordBoard, AmazingBrick, Particle Systems

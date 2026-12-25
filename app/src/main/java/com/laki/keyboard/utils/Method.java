@@ -2,6 +2,7 @@ package com.laki.keyboard.utils;
 
 import android.content.ClipData;
 import android.content.ClipboardManager;
+import android.content.ComponentName;
 import android.content.Context;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
@@ -14,15 +15,19 @@ import android.util.TypedValue;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.inputmethod.InputConnection;
+import android.view.inputmethod.InputMethodInfo;
+import android.view.inputmethod.InputMethodManager;
 
 import androidx.appcompat.widget.SwitchCompat;
 import androidx.cardview.widget.CardView;
 
 import com.laki.keyboard.base.BaseLakiComponent;
 import com.laki.keyboard.managers.OverallShared;
+import com.laki.keyboard.utils.helpers.LakiLogger;
 import com.laki.keyboard.utils.helpers.Safe;
 
 import java.text.BreakIterator;
+import java.util.List;
 
 public class Method extends BaseLakiComponent {
     private static OverallShared overallShared;
@@ -153,17 +158,78 @@ public class Method extends BaseLakiComponent {
     }
 
     public static boolean isKeyboardEnabled(Context context) {
-        return Safe.call(context, c -> {
-            String list = android.provider.Settings.Secure.getString(c.getContentResolver(), android.provider.Settings.Secure.ENABLED_INPUT_METHODS);
-            return list != null && list.contains(c.getPackageName());
-        }, false);
+        if (context == null) return false;
+        final String pkgName = context.getPackageName();
+
+        // 1. Official InputMethodManager system API check
+        try {
+            InputMethodManager imm = (InputMethodManager) context.getSystemService(Context.INPUT_METHOD_SERVICE);
+            if (imm != null) {
+                List<InputMethodInfo> imiList = imm.getEnabledInputMethodList();
+                if (imiList != null) {
+                    for (InputMethodInfo imi : imiList) {
+                        if (imi != null && pkgName.equalsIgnoreCase(imi.getPackageName())) {
+                            return true;
+                        }
+                    }
+                }
+            }
+        } catch (Exception e) {
+            LakiLogger.e("Error checking enabled input methods via IMM", e);
+        }
+
+        // 2. Fallback via Settings.Secure.ENABLED_INPUT_METHODS
+        try {
+            String list = android.provider.Settings.Secure.getString(context.getContentResolver(), android.provider.Settings.Secure.ENABLED_INPUT_METHODS);
+            if (list != null && (list.contains(pkgName) || list.contains(pkgName + "/"))) {
+                return true;
+            }
+        } catch (Exception e) {
+            LakiLogger.e("Error checking ENABLED_INPUT_METHODS from Settings.Secure", e);
+        }
+
+        return false;
     }
 
     public static boolean isKeyboardSelected(Context context) {
-        return Safe.call(context, c -> {
-            String currentId = android.provider.Settings.Secure.getString(c.getContentResolver(), android.provider.Settings.Secure.DEFAULT_INPUT_METHOD);
-            return currentId != null && currentId.contains(c.getPackageName());
-        }, false);
+        if (context == null) return false;
+        final String pkgName = context.getPackageName();
+
+        // 1. Check via Settings.Secure.DEFAULT_INPUT_METHOD
+        try {
+            String currentId = android.provider.Settings.Secure.getString(context.getContentResolver(), android.provider.Settings.Secure.DEFAULT_INPUT_METHOD);
+            if (currentId != null && !currentId.isEmpty()) {
+                if (currentId.contains(pkgName) || currentId.contains(pkgName + "/")) {
+                    return true;
+                }
+                ComponentName comp = ComponentName.unflattenFromString(currentId);
+                if (comp != null && pkgName.equalsIgnoreCase(comp.getPackageName())) {
+                    return true;
+                }
+            }
+        } catch (Exception e) {
+            LakiLogger.e("Error checking DEFAULT_INPUT_METHOD from Settings.Secure", e);
+        }
+
+        // 2. Fallback check via InputMethodManager
+        try {
+            InputMethodManager imm = (InputMethodManager) context.getSystemService(Context.INPUT_METHOD_SERVICE);
+            if (imm != null) {
+                String currentId = android.provider.Settings.Secure.getString(context.getContentResolver(), android.provider.Settings.Secure.DEFAULT_INPUT_METHOD);
+                List<InputMethodInfo> enabledList = imm.getEnabledInputMethodList();
+                if (enabledList != null && currentId != null) {
+                    for (InputMethodInfo imi : enabledList) {
+                        if (imi != null && imi.getId().equals(currentId) && pkgName.equalsIgnoreCase(imi.getPackageName())) {
+                            return true;
+                        }
+                    }
+                }
+            }
+        } catch (Exception e) {
+            LakiLogger.e("Error checking current input method via IMM", e);
+        }
+
+        return false;
     }
 
     public static void deleteLastChar(InputConnection ic) {
