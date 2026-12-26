@@ -124,35 +124,26 @@ public class TextEditCanvasView extends BaseCanvasView {
     @Override
     protected void onSafeDraw(Canvas canvas) {
         float visualIconSize = dp(22);
-        boolean isGlass = "liquid_glass".equalsIgnoreCase(Method.getKeyClr()) || "glass".equalsIgnoreCase(Method.getKeyClr()) || "#glass".equalsIgnoreCase(Method.getKeyClr());
         
         for (EditKey key : keys) {
             RectF rect = new RectF(key.bounds);
             rect.inset(dp(4), dp(4));
             
-            if (isGlass) {
-                com.laki.keyboard.ui.glass.LiquidGlassUtils.drawLiquidGlassKey(getContext(), canvas, rect, 10f, key.isPressed, false);
-            } else {
-                PaintUtils.setupFillPaint(keyPaint, key.isPressed ? pressedKeyColor : keyColor);
-                canvas.drawRoundRect(rect, dp(10), dp(10), keyPaint);
-            }
-
-            int tClr = isGlass ? com.laki.keyboard.ui.glass.LiquidGlassUtils.COLOR_GLASS_TEXT : textColor;
+            PaintUtils.setupFillPaint(keyPaint, key.isPressed ? pressedKeyColor : keyColor);
+            canvas.drawRoundRect(rect, dp(10), dp(10), keyPaint);
 
             if (key.label != null) {
-                PaintUtils.setupTextPaint(getContext(), textPaint, tClr, 13f, PaintUtils.TF_NORMAL, Paint.Align.CENTER);
-                if (isGlass) com.laki.keyboard.ui.glass.LiquidGlassUtils.applyLegibilityShadow(getContext(), textPaint);
+                PaintUtils.setupTextPaint(getContext(), textPaint, textColor, 13f, PaintUtils.TF_NORMAL, Paint.Align.CENTER);
                 float textY = rect.centerY() - (textPaint.descent() + textPaint.ascent()) / 2;
                 canvas.drawText(key.label, rect.centerX(), textY, textPaint);
             } else if (key.icon != null) {
-                Icons.setTint(tClr);
+                Icons.setTint(textColor);
                 iconDrawRect.set(rect.centerX() - visualIconSize, rect.centerY() - visualIconSize, rect.centerX() + visualIconSize, rect.centerY() + visualIconSize);
                 Icons.draw(canvas, key.icon, iconDrawRect);
                 Icons.clearTint();
             }
         }
     }
-
 
     @Override
     public boolean onTouchEvent(MotionEvent event) {
@@ -197,22 +188,6 @@ public class TextEditCanvasView extends BaseCanvasView {
                 break;
         }
         return true;
-    }
-
-    @Override
-    protected void onAttachedToWindow() {
-        super.onAttachedToWindow();
-        try {
-            com.laki.keyboard.ui.glass.qwea0.LightSourceController.INSTANCE.register(this);
-        } catch (Exception ignored) {}
-    }
-
-    @Override
-    protected void onDetachedFromWindow() {
-        super.onDetachedFromWindow();
-        try {
-            com.laki.keyboard.ui.glass.qwea0.LightSourceController.INSTANCE.unregister(this);
-        } catch (Exception ignored) {}
     }
 
     @Override

@@ -124,10 +124,7 @@ public class MenuCanvasView extends BaseCanvasView {
 
     @Override
     protected void onSafeDraw(Canvas canvas) {
-        boolean isGlass = "liquid_glass".equalsIgnoreCase(Method.getKeyClr()) || "glass".equalsIgnoreCase(Method.getKeyClr()) || "#glass".equalsIgnoreCase(Method.getKeyClr());
-        if (!isGlass) {
-            canvas.drawColor(bgColor);
-        }
+        canvas.drawColor(bgColor);
 
         int columns = 4;
         float paddingSide = dp(14);
@@ -147,22 +144,18 @@ public class MenuCanvasView extends BaseCanvasView {
             float top = paddingTop + row * ((cardHeight + dp(18)) + spacingY);
             
             item.cardBounds.set(left, top, left + itemWidth, top + cardHeight);
-            drawMenuItem(canvas, item, isGlass);
+            drawMenuItem(canvas, item);
         }
     }
 
-    private void drawMenuItem(Canvas canvas, MenuItem item, boolean isGlass) {
-        if (isGlass) {
-            com.laki.keyboard.ui.glass.LiquidGlassUtils.drawLiquidGlassKey(getContext(), canvas, item.cardBounds, 12f, item.isPressed, true);
-        } else {
-            keyPaint.setColor(cardColor);
-            float cornerRadius = dp(12);
-            canvas.drawRoundRect(item.cardBounds, cornerRadius, cornerRadius, keyPaint);
+    private void drawMenuItem(Canvas canvas, MenuItem item) {
+        keyPaint.setColor(cardColor);
+        float cornerRadius = dp(12);
+        canvas.drawRoundRect(item.cardBounds, cornerRadius, cornerRadius, keyPaint);
 
-            if (item.isPressed) {
-                statePaint.setColor(stateLayerColor);
-                canvas.drawRoundRect(item.cardBounds, cornerRadius, cornerRadius, statePaint);
-            }
+        if (item.isPressed) {
+            statePaint.setColor(stateLayerColor);
+            canvas.drawRoundRect(item.cardBounds, cornerRadius, cornerRadius, statePaint);
         }
 
         float iconSize = dp(38);
@@ -172,15 +165,13 @@ public class MenuCanvasView extends BaseCanvasView {
         iconDrawRect.set(centerX - iconSize / 2, centerY - iconSize / 2, 
                         centerX + iconSize / 2, centerY + iconSize / 2);
         
-        int itemColor = isGlass ? Color.WHITE : textColor;
-        Icons.setTint(itemColor);
+        Icons.setTint(textColor);
         Icons.draw(canvas, item.icon, iconDrawRect);
         Icons.clearTint();
 
-        textPaint.setColor(itemColor);
+        textPaint.setColor(textColor);
         textPaint.setTextSize(dp(11.5f));
         textPaint.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
-        if (isGlass) com.laki.keyboard.ui.glass.LiquidGlassUtils.applyLegibilityShadow(getContext(), textPaint);
         drawTextCentered(canvas, item.title, centerX, item.cardBounds.bottom + dp(10), textPaint);
     }
 
@@ -228,22 +219,6 @@ public class MenuCanvasView extends BaseCanvasView {
                 break;
         }
         return true;
-    }
-
-    @Override
-    protected void onAttachedToWindow() {
-        super.onAttachedToWindow();
-        try {
-            com.laki.keyboard.ui.glass.qwea0.LightSourceController.INSTANCE.register(this);
-        } catch (Exception ignored) {}
-    }
-
-    @Override
-    protected void onDetachedFromWindow() {
-        super.onDetachedFromWindow();
-        try {
-            com.laki.keyboard.ui.glass.qwea0.LightSourceController.INSTANCE.unregister(this);
-        } catch (Exception ignored) {}
     }
 
     @Override

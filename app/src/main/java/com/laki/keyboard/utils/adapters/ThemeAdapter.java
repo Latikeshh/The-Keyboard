@@ -93,10 +93,7 @@ public class ThemeAdapter extends BaseAdapter {
         Method.applyBackground(holder.card, theme.bg);
         Method.applyBackground(holder.viewDot, theme.key);
 
-        if ("liquid_glass".equalsIgnoreCase(theme.key) || "glass".equalsIgnoreCase(theme.key)) {
-            holder.tvLabel.setVisibility(View.VISIBLE);
-            holder.tvLabel.setText("Liquid Glass");
-        } else if ("rgb".equalsIgnoreCase(theme.key)) {
+        if ("rgb".equalsIgnoreCase(theme.key)) {
             holder.tvLabel.setVisibility(View.VISIBLE);
             holder.tvLabel.setText("RGB Glow");
         } else {

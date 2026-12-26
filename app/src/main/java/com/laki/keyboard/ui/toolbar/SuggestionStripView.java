@@ -156,29 +156,19 @@ public class SuggestionStripView extends FrameLayout {
 
     public void updateColors(AppThemeManager.ThemeColors theme) {
         try {
-            boolean isGlass = "liquid_glass".equalsIgnoreCase(Method.getKeyClr()) || "glass".equalsIgnoreCase(Method.getKeyClr()) || "#glass".equalsIgnoreCase(Method.getKeyClr()) || "#glass".equalsIgnoreCase(Method.getBgClr());
-            if (isGlass) {
-                textColor = Color.WHITE;
-                dividerColor = 0x40FFFFFF;
-            } else {
-                textColor = Method.textclr();
-                
-                String bgClrStr = Method.getBgClr().split(",")[0];
-                int bgColor = Color.parseColor(bgClrStr);
-                
-                if (Math.abs(Color.luminance(textColor) - Color.luminance(bgColor)) < 0.15) {
-                    textColor = Method.getContrastColor(bgColor);
-                }
-                
-                dividerColor = Method.isDark(bgColor) ? 0xFF3C4043 : 0xFFE0E0E0;
+            textColor = Method.textclr();
+            
+            String bgClrStr = Method.getBgClr().split(",")[0];
+            int bgColor = Color.parseColor(bgClrStr);
+            
+            if (Math.abs(Color.luminance(textColor) - Color.luminance(bgColor)) < 0.15) {
+                textColor = Method.getContrastColor(bgColor);
             }
             
+            dividerColor = Method.isDark(bgColor) ? 0xFF3C4043 : 0xFFE0E0E0;
+            
             textPaint.setColor(textColor);
-            if (isGlass) {
-                textPaint.setShadowLayer(3f * Variables.density, 0, 1.5f * Variables.density, 0xAA000000);
-            } else {
-                textPaint.clearShadowLayer();
-            }
+            textPaint.clearShadowLayer();
             dividerPaint.setColor(dividerColor);
             updateGlassViews();
             invalidate();
@@ -310,14 +300,8 @@ public class SuggestionStripView extends FrameLayout {
                 currentX = (getWidth() - totalContentWidth) / 2f;
             }
 
-            boolean isGlassMode = "liquid_glass".equalsIgnoreCase(Method.getKeyClr()) || "glass".equalsIgnoreCase(Method.getKeyClr()) || "#glass".equalsIgnoreCase(Method.getKeyClr());
-
             // 1. Draw Paste Button
             if (showPasteButton) {
-                if (isGlassMode) {
-                    RectF pasteRect = new RectF(currentX + 2 * density, 3 * density, currentX + pasteButtonWidth - 2 * density, height - 3 * density);
-                    com.laki.keyboard.ui.glass.LiquidGlassUtils.drawLiquidGlassKey(getContext(), canvas, pasteRect, 14f, false, true);
-                }
                 textPaint.setTextSize(height * 0.35f);
                 float pasteTextY = height / 2f - ((textPaint.descent() + textPaint.ascent()) / 2);
                 float padding = 12 * density;
@@ -329,20 +313,19 @@ public class SuggestionStripView extends FrameLayout {
                 iconDrawRect.set(iconCenterX - rectSize/2f, height/2f - rectSize/2f, 
                                 iconCenterX + rectSize/2f, height/2f + rectSize/2f);
                 
-                int chipTextClr = isGlassMode ? com.laki.keyboard.ui.glass.LiquidGlassUtils.COLOR_GLASS_TEXT : textColor;
-                Icons.setTint(chipTextClr);
+                Icons.setTint(textColor);
                 Icons.draw(canvas, IconType.CLIPBOARD, iconDrawRect);
                 Icons.clearTint();
                 
                 // Draw Text
                 float textX = currentX + padding + visualIconSize + 6 * density;
-                textPaint.setColor(chipTextClr);
-                if (isGlassMode) com.laki.keyboard.ui.glass.LiquidGlassUtils.applyLegibilityShadow(getContext(), textPaint);
+                textPaint.setColor(textColor);
+                textPaint.clearShadowLayer();
                 canvas.drawText(pasteText, textX, pasteTextY, textPaint);
                 
                 currentX += pasteButtonWidth;
                 
-                if (!suggestions.isEmpty() && !isGlassMode) {
+                if (!suggestions.isEmpty()) {
                     canvas.drawLine(currentX, height * 0.2f, currentX, height * 0.8f, dividerPaint);
                 }
             }
@@ -357,22 +340,17 @@ public class SuggestionStripView extends FrameLayout {
 
                 RectF badgeRect = new RectF(currentX + 3 * density, 4 * density, currentX + badgePadding + dotRadius * 2 + 8 * density + textWidth + badgePadding - 3 * density, height - 4 * density);
 
-                if (isGlassMode) {
-                    com.laki.keyboard.ui.glass.LiquidGlassUtils.drawLiquidGlassKey(getContext(), canvas, badgeRect, 12f, false, false);
-                } else {
-                    Paint badgeBgPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-                    badgeBgPaint.setColor(0x20888888);
-                    canvas.drawRoundRect(badgeRect, 12 * density, 12 * density, badgeBgPaint);
-                }
+                Paint badgeBgPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+                badgeBgPaint.setColor(0x20888888);
+                canvas.drawRoundRect(badgeRect, 12 * density, 12 * density, badgeBgPaint);
 
                 // Pulse dot
                 Paint dotPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
                 dotPaint.setColor(0xFF4CAF50);
                 canvas.drawCircle(currentX + badgePadding + dotRadius, height / 2f, dotRadius, dotPaint);
 
-                int sugTextClr = isGlassMode ? com.laki.keyboard.ui.glass.LiquidGlassUtils.COLOR_GLASS_TEXT : textColor;
-                textPaint.setColor(sugTextClr);
-                if (isGlassMode) com.laki.keyboard.ui.glass.LiquidGlassUtils.applyLegibilityShadow(getContext(), textPaint);
+                textPaint.setColor(textColor);
+                textPaint.clearShadowLayer();
                 canvas.drawText(loadingMessage, currentX + badgePadding + dotRadius * 2 + 8 * density, textY, textPaint);
                 return;
             }
@@ -387,19 +365,13 @@ public class SuggestionStripView extends FrameLayout {
             for (int i = 0; i < suggestions.size(); i++) {
                 String s = suggestions.get(i);
                 float wordWidth = suggestionWidths.get(i);
-                
-                if (isGlassMode) {
-                    RectF chipRect = new RectF(currentX + 3 * density, 3 * density, currentX + wordWidth + padding - 3 * density, height - 3 * density);
-                    com.laki.keyboard.ui.glass.LiquidGlassUtils.drawLiquidGlassKey(getContext(), canvas, chipRect, 14f, false, false);
-                }
 
-                int sugTextClr = isGlassMode ? com.laki.keyboard.ui.glass.LiquidGlassUtils.COLOR_GLASS_TEXT : textColor;
-                textPaint.setColor(sugTextClr);
-                if (isGlassMode) com.laki.keyboard.ui.glass.LiquidGlassUtils.applyLegibilityShadow(getContext(), textPaint);
+                textPaint.setColor(textColor);
+                textPaint.clearShadowLayer();
                 canvas.drawText(s, currentX + padding/2f, textY, textPaint);
                 currentX += (wordWidth + padding);
 
-                if (i < suggestions.size() - 1 && !isGlassMode) {
+                if (i < suggestions.size() - 1) {
                     canvas.drawLine(currentX, height * 0.2f, currentX, height * 0.8f, dividerPaint);
                 }
             }
@@ -444,22 +416,6 @@ public class SuggestionStripView extends FrameLayout {
             LakiLogger.e("Error in onTouchEvent of SuggestionStripView", e);
         }
         return true;
-    }
-
-    @Override
-    protected void onAttachedToWindow() {
-        super.onAttachedToWindow();
-        try {
-            com.example.liquidglass.LightSourceController.INSTANCE.register(this);
-        } catch (Exception ignored) {}
-    }
-
-    @Override
-    protected void onDetachedFromWindow() {
-        super.onDetachedFromWindow();
-        try {
-            com.example.liquidglass.LightSourceController.INSTANCE.unregister(this);
-        } catch (Exception ignored) {}
     }
 
     @Override

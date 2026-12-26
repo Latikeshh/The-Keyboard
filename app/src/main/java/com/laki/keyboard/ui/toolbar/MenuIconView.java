@@ -58,21 +58,15 @@ public class MenuIconView extends View {
 
     public void updateColors(AppThemeManager.ThemeColors theme) {
         try {
-            boolean isGlassMode = "liquid_glass".equalsIgnoreCase(Method.getKeyClr()) || "glass".equalsIgnoreCase(Method.getKeyClr()) || "#glass".equalsIgnoreCase(Method.getKeyClr()) || "#glass".equalsIgnoreCase(Method.getBgClr());
-            if (isGlassMode) {
-                iconColor = Color.WHITE;
-                dividerColor = 0x40FFFFFF;
-            } else {
-                iconColor = Method.textclr();
-                int bgColor = Safe.run(() -> {
-                    String bg = Method.getBgClr().split(",")[0];
-                    return Color.parseColor(bg);
-                }, Color.BLACK);
-                if (Math.abs(Color.luminance(iconColor) - Color.luminance(bgColor)) < 0.15) {
-                    iconColor = Method.getContrastColor(bgColor);
-                }
-                dividerColor = Method.isDark(bgColor) ? 0xFF3C4043 : 0xFFE0E0E0;
+            iconColor = Method.textclr();
+            int bgColor = Safe.run(() -> {
+                String bg = Method.getBgClr().split(",")[0];
+                return Color.parseColor(bg);
+            }, Color.BLACK);
+            if (Math.abs(Color.luminance(iconColor) - Color.luminance(bgColor)) < 0.15) {
+                iconColor = Method.getContrastColor(bgColor);
             }
+            dividerColor = Method.isDark(bgColor) ? 0xFF3C4043 : 0xFFE0E0E0;
             invalidate();
         } catch (Exception e) {
             LakiLogger.e("Error in updateColors of MenuIconView", e);
@@ -96,14 +90,7 @@ public class MenuIconView extends View {
                 getHeight()/2f + rectSize/2f
             );
 
-            boolean isGlassMode = "liquid_glass".equalsIgnoreCase(Method.getKeyClr()) || "glass".equalsIgnoreCase(Method.getKeyClr()) || "#glass".equalsIgnoreCase(Method.getKeyClr());
-            if (isGlassMode) {
-                RectF glassRect = new RectF(3 * density, 3 * density, getWidth() - 3 * density, getHeight() - 3 * density);
-                com.laki.keyboard.ui.glass.LiquidGlassUtils.drawLiquidGlassKey(getContext(), canvas, glassRect, 16f, isPressed(), true);
-            }
-
-
-            Icons.setTint(isGlassMode ? Color.WHITE : iconColor);
+            Icons.setTint(iconColor);
             if (mode == MODE_BACK) {
                 Icons.draw(canvas, IconType.LEFT, iconDrawRect);
             } else {
@@ -111,13 +98,11 @@ public class MenuIconView extends View {
             }
             Icons.clearTint();
 
-            if (!isGlassMode) {
-                paint.setColor(dividerColor);
-                paint.setStrokeWidth(1 * density);
-                float dividerHeight = getHeight() * 0.4f;
-                canvas.drawLine(getWidth() - 1, (getHeight() - dividerHeight)/2,
-                               getWidth() - 1, (getHeight() + dividerHeight)/2, paint);
-            }
+            paint.setColor(dividerColor);
+            paint.setStrokeWidth(1 * density);
+            float dividerHeight = getHeight() * 0.4f;
+            canvas.drawLine(getWidth() - 1, (getHeight() - dividerHeight)/2,
+                           getWidth() - 1, (getHeight() + dividerHeight)/2, paint);
 
         } catch (Exception e) {
             LakiLogger.e("Error in onDraw of MenuIconView", e);
@@ -146,22 +131,6 @@ public class MenuIconView extends View {
             LakiLogger.e("Error in onTouchEvent of MenuIconView", e);
         }
         return super.onTouchEvent(event);
-    }
-
-    @Override
-    protected void onAttachedToWindow() {
-        super.onAttachedToWindow();
-        try {
-            com.example.liquidglass.LightSourceController.INSTANCE.register(this);
-        } catch (Exception ignored) {}
-    }
-
-    @Override
-    protected void onDetachedFromWindow() {
-        super.onDetachedFromWindow();
-        try {
-            com.example.liquidglass.LightSourceController.INSTANCE.unregister(this);
-        } catch (Exception ignored) {}
     }
 
     @Override

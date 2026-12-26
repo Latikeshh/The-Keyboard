@@ -61,7 +61,6 @@ add_library(
     gauss_iir.cpp
     gauss_iir_neon.cpp
     boxblur.cpp
-    chromatic_aberration.cpp
 )
 
 # 包含目录

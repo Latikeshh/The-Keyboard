@@ -40,7 +40,7 @@
                 android:resource="@xml/file_paths" />
         </provider>
 
-        <!-- Test Playground Launcher Activity (Default) -->
+        <!-- Main Activity -->
         <activity
             android:name=".ui.activity.MainActivity"
             android:exported="true">
@@ -49,11 +49,6 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
-
-        <!-- Main App Activity -->
-        <activity
-            android:name=".ui.activity.TestKeyboardActivity"
-            android:exported="true" />
 
         <!-- Notification Panel Quick Reply Testing Activity -->
         <activity

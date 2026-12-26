@@ -257,17 +257,7 @@ public class Method extends BaseLakiComponent {
     public static void applyBackground(View view, String colorStr) {
         Safe.use(view, v -> {
             String color = Safe.str(colorStr);
-            if ("liquid_glass".equalsIgnoreCase(color) || "glass".equalsIgnoreCase(color) || "#glass".equalsIgnoreCase(color)) {
-                GradientDrawable glassBg = new GradientDrawable(
-                    GradientDrawable.Orientation.TOP_BOTTOM,
-                    new int[]{0xFF1A2130, 0xFF10141E}
-                );
-                v.setBackground(glassBg);
-                if (v instanceof CardView) {
-                    ((CardView) v).setCardBackgroundColor(Color.TRANSPARENT);
-                }
-                return;
-            } else if (color.contains(",")) {
+            if (color.contains(",")) {
                 String[] parts = color.split(",");
                 int[] colors = new int[parts.length];
                 for (int i = 0; i < parts.length; i++) {

@@ -66,20 +66,14 @@ public class CustomToolbar extends View {
     }
 
     public void updateColors(AppThemeManager.ThemeColors theme) {
-        boolean isGlass = "liquid_glass".equalsIgnoreCase(Method.getKeyClr()) || "glass".equalsIgnoreCase(Method.getKeyClr()) || "#glass".equalsIgnoreCase(Method.getKeyClr()) || "#glass".equalsIgnoreCase(Method.getBgClr());
-        if (isGlass) {
-            textColor = Color.WHITE;
-            textPaint.setShadowLayer(3f * density, 0, 1.5f * density, 0xAA000000);
-        } else {
-            textColor = Method.textclr();
-            textPaint.clearShadowLayer();
-            
-            String bgClrStr = Method.getBgClr().split(",")[0];
-            int bgColor = Color.parseColor(bgClrStr);
-            
-            if (Math.abs(Color.luminance(textColor) - Color.luminance(bgColor)) < 0.15) {
-                textColor = Method.getContrastColor(bgColor);
-            }
+        textColor = Method.textclr();
+        textPaint.clearShadowLayer();
+        
+        String bgClrStr = Method.getBgClr().split(",")[0];
+        int bgColor = Color.parseColor(bgClrStr);
+        
+        if (Math.abs(Color.luminance(textColor) - Color.luminance(bgColor)) < 0.15) {
+            textColor = Method.getContrastColor(bgColor);
         }
 
         invalidate();

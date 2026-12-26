@@ -58,7 +58,6 @@ public class UtilsTheme {
     public static List<ThemeModel> getAdditionalThemes() {
         List<ThemeModel> list = new ArrayList<>();
         list.add(new ThemeModel("#000000", "rgb", "#FFFFFF")); // RGB Theme
-        list.add(new ThemeModel("#glass", "liquid_glass", "#FFFFFF")); // Liquid Glass Theme
         list.add(new ThemeModel("#01269B,#0B8ED6", "#33FFFFFF", "#FFFFFF"));
 
         list.add(new ThemeModel("#130D55,#B950A2", "#33FFFFFF", "#FFFFFF"));

@@ -200,22 +200,6 @@ public class ParentToolbar extends LinearLayout {
         }
     }
 
-    @Override
-    protected void onAttachedToWindow() {
-        super.onAttachedToWindow();
-        try {
-            com.example.liquidglass.LightSourceController.INSTANCE.register(this);
-        } catch (Exception ignored) {}
-    }
-
-    @Override
-    protected void onDetachedFromWindow() {
-        super.onDetachedFromWindow();
-        try {
-            com.example.liquidglass.LightSourceController.INSTANCE.unregister(this);
-        } catch (Exception ignored) {}
-    }
-
     public void showCustomToolbar() {
         try {
             toolbar.setVisibility(View.GONE);

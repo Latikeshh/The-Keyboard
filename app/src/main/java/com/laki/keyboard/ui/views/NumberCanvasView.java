@@ -137,31 +137,16 @@ public class NumberCanvasView extends BaseCanvasView {
 
     private void drawKey(Canvas canvas, Key key) {
         try {
-            boolean isGlass = "liquid_glass".equalsIgnoreCase(Method.getKeyClr()) || "glass".equalsIgnoreCase(Method.getKeyClr()) || "#glass".equalsIgnoreCase(Method.getKeyClr());
             int kColor = isSpecialKey(key) ? specialKeyColor : keyColor;
-            int tColor = isGlass ? com.laki.keyboard.ui.glass.LiquidGlassUtils.COLOR_GLASS_TEXT : (showBorders ? Method.getContrastColor(kColor) : textColor);
+            int tColor = showBorders ? Method.getContrastColor(kColor) : textColor;
 
-            if (isGlass) {
-                if (key.isPressed) {
-                    canvas.save();
-                    canvas.scale(0.95f, 0.95f, key.bounds.centerX(), key.bounds.centerY());
-                }
-                com.laki.keyboard.ui.glass.LiquidGlassUtils.drawLiquidGlassKey(
-                    getContext(), canvas, key.bounds, 16f, key.isPressed, isSpecialKey(key)
-                );
-            } else {
-                drawRoundedKey(canvas, key.bounds, kColor, key.isPressed, stateLayerColor, showBorders);
-            }
+            drawRoundedKey(canvas, key.bounds, kColor, key.isPressed, stateLayerColor, showBorders);
 
             if (key.hasIcon()) {
                 drawKeyIcon(canvas, key.bounds, key.icon, tColor);
             } else {
                 float textSizeFactor = key.label.length() > 3 ? 0.25f : 0.4f;
                 drawKeyText(canvas, key.bounds, key.label, tColor, textSizeFactor);
-            }
-
-            if (isGlass && key.isPressed) {
-                canvas.restore();
             }
         } catch (Exception e) {
             LakiLogger.e("Error in drawKey of NumberCanvasView", e);
@@ -170,22 +155,6 @@ public class NumberCanvasView extends BaseCanvasView {
 
     private boolean isSpecialKey(Key key) {
         return key.type != Key.Type.CHARACTER && key.type != Key.Type.SPACE;
-    }
-
-    @Override
-    protected void onAttachedToWindow() {
-        super.onAttachedToWindow();
-        try {
-            com.example.liquidglass.LightSourceController.INSTANCE.register(this);
-        } catch (Exception ignored) {}
-    }
-
-    @Override
-    protected void onDetachedFromWindow() {
-        super.onDetachedFromWindow();
-        try {
-            com.example.liquidglass.LightSourceController.INSTANCE.unregister(this);
-        } catch (Exception ignored) {}
     }
 
     @Override

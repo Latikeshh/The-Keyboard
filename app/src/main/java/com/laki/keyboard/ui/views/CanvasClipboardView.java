@@ -102,10 +102,7 @@ public class CanvasClipboardView extends com.laki.keyboard.ui.canvas.BaseCanvasV
             int bgColor = getBackgroundColor();
             textColor = getTextColor();
 
-            boolean isGlass = "liquid_glass".equalsIgnoreCase(Method.getKeyClr()) || "glass".equalsIgnoreCase(Method.getKeyClr()) || "#glass".equalsIgnoreCase(Method.getKeyClr());
-            if (isGlass) {
-                cardColor = 0x30FFFFFF;
-            } else if (Method.isDark(bgColor)) {
+            if (Method.isDark(bgColor)) {
                 cardColor = Color.argb(40, 255, 255, 255);
             } else {
                 cardColor = Color.argb(40, 0, 0, 0);
@@ -369,43 +366,34 @@ public class CanvasClipboardView extends com.laki.keyboard.ui.canvas.BaseCanvasV
     }
 
     private void drawItem(Canvas canvas, ClipboardItem item) {
-        boolean isGlass = "liquid_glass".equalsIgnoreCase(Method.getKeyClr()) || "glass".equalsIgnoreCase(Method.getKeyClr()) || "#glass".equalsIgnoreCase(Method.getKeyClr());
-        if (isGlass) {
-            com.laki.keyboard.ui.glass.LiquidGlassUtils.drawLiquidGlassKey(getContext(), canvas, item.bounds, 16f, false, true);
-        } else {
+        // Card Background
+        cardPaint.setStyle(Paint.Style.FILL);
+        cardPaint.setColor(cardColor);
+        canvas.drawRoundRect(item.bounds, 16 * density, 16 * density, cardPaint);
 
-            // Card Background
-            cardPaint.setStyle(Paint.Style.FILL);
-            cardPaint.setColor(cardColor);
-            canvas.drawRoundRect(item.bounds, 16 * density, 16 * density, cardPaint);
-
-            // Card Border
-            cardPaint.setStyle(Paint.Style.STROKE);
-            cardPaint.setStrokeWidth(1 * density);
-            int borderAlpha = Method.isDark(cardColor) ? 40 : 20;
-            cardPaint.setColor(textColor);
-            cardPaint.setAlpha(borderAlpha);
-            canvas.drawRoundRect(item.bounds, 16 * density, 16 * density, cardPaint);
-            cardPaint.setAlpha(255);
-            cardPaint.setStyle(Paint.Style.FILL);
-        }
-
-        int itemTextClr = isGlass ? com.laki.keyboard.ui.glass.LiquidGlassUtils.COLOR_GLASS_TEXT : textColor;
+        // Card Border
+        cardPaint.setStyle(Paint.Style.STROKE);
+        cardPaint.setStrokeWidth(1 * density);
+        int borderAlpha = Method.isDark(cardColor) ? 40 : 20;
+        cardPaint.setColor(textColor);
+        cardPaint.setAlpha(borderAlpha);
+        canvas.drawRoundRect(item.bounds, 16 * density, 16 * density, cardPaint);
+        cardPaint.setAlpha(255);
+        cardPaint.setStyle(Paint.Style.FILL);
 
         // Card Text
         canvas.save();
         canvas.translate(item.bounds.left + 12 * density, item.bounds.top + 12 * density);
-        textPaint.setColor(itemTextClr);
+        textPaint.setColor(textColor);
         textPaint.setTextSize(14 * density);
         textPaint.setTypeface(Typeface.DEFAULT);
-        if (isGlass) com.laki.keyboard.ui.glass.LiquidGlassUtils.applyLegibilityShadow(getContext(), textPaint);
         if (item.staticLayout != null) {
             item.staticLayout.draw(canvas);
         }
         canvas.restore();
 
         // Icon backgrounds
-        cardPaint.setColor(itemTextClr);
+        cardPaint.setColor(textColor);
         cardPaint.setAlpha(item.isPinned ? 50 : 20);
         canvas.drawCircle(item.pinBounds.centerX(), item.pinBounds.centerY(), item.pinBounds.width() / 2f, cardPaint);
 
@@ -414,7 +402,7 @@ public class CanvasClipboardView extends com.laki.keyboard.ui.canvas.BaseCanvasV
         cardPaint.setAlpha(255);
 
         // Icons
-        Icons.setTint(itemTextClr);
+        Icons.setTint(textColor);
         Icons.draw(canvas, item.isPinned ? IconType.PIN : IconType.PIN_OFF, item.pinBounds);
         Icons.draw(canvas, IconType.DELETE, item.deleteBounds);
         Icons.clearTint();
@@ -540,22 +528,6 @@ public class CanvasClipboardView extends com.laki.keyboard.ui.canvas.BaseCanvasV
         saveItems();
         calculateLayout();
         invalidate();
-    }
-
-    @Override
-    protected void onAttachedToWindow() {
-        super.onAttachedToWindow();
-        try {
-            com.laki.keyboard.ui.glass.qwea0.LightSourceController.INSTANCE.register(this);
-        } catch (Exception ignored) {}
-    }
-
-    @Override
-    protected void onDetachedFromWindow() {
-        super.onDetachedFromWindow();
-        try {
-            com.laki.keyboard.ui.glass.qwea0.LightSourceController.INSTANCE.unregister(this);
-        } catch (Exception ignored) {}
     }
 
     private static class ClipboardItem {

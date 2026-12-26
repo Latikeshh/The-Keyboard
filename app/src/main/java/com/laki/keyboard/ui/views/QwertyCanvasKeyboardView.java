@@ -73,7 +73,6 @@ public class QwertyCanvasKeyboardView extends BaseCanvasView {
 
     // RGB Mode Fields
     private boolean isRgbMode = false;
-    private boolean isLiquidGlassMode = false;
     private Paint rgbBorderPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
 
 
@@ -162,11 +161,10 @@ public class QwertyCanvasKeyboardView extends BaseCanvasView {
 
     public void setPreviewColors(String bg, String key, String text) {
         try {
-            this.isLiquidGlassMode = "liquid_glass".equalsIgnoreCase(key) || "glass".equalsIgnoreCase(key) || "#glass".equalsIgnoreCase(key) || "#glass".equalsIgnoreCase(bg) || "liquid_glass".equalsIgnoreCase(bg);
             this.isRgbMode = "rgb".equalsIgnoreCase(key) || "rgb".equalsIgnoreCase(bg);
 
             this.keyColor = Safe.run(() -> {
-                if (isLiquidGlassMode || isRgbMode) {
+                if (isRgbMode) {
                     return Color.DKGRAY;
                 }
                 return Color.parseColor(key);
@@ -217,13 +215,10 @@ public class QwertyCanvasKeyboardView extends BaseCanvasView {
             String rawBgClr = Method.getBgClr();
             isRgbMode = "rgb".equalsIgnoreCase(rawKeyClr) || "#rgb".equalsIgnoreCase(rawKeyClr) 
                         || prefs.getBoolean("rgb_glow_enabled", false);
-            isLiquidGlassMode = "liquid_glass".equalsIgnoreCase(rawKeyClr) || "glass".equalsIgnoreCase(rawKeyClr) || "#glass".equalsIgnoreCase(rawKeyClr)
-                    || "liquid_glass".equalsIgnoreCase(rawBgClr) || "glass".equalsIgnoreCase(rawBgClr) || "#glass".equalsIgnoreCase(rawBgClr);
             
             if (isPreviewMode) {
                 // Keep minimal update for preview if needed, but return early for most prefs
             }
-
             
             keyColor = getPrimaryColor();
             textColor = getTextColor();
@@ -348,9 +343,6 @@ public class QwertyCanvasKeyboardView extends BaseCanvasView {
     private void updateGlassKeyViews() {
         try {
             removeAllViews();
-            if (isLiquidGlassMode) {
-                com.example.liquidglass.LightSourceController.INSTANCE.register(this);
-            }
         } catch (Exception e) {
             LakiLogger.e("Error in updateGlassKeyViews", e);
         }
@@ -407,13 +399,7 @@ public class QwertyCanvasKeyboardView extends BaseCanvasView {
     @Override
     protected void onSafeDraw(Canvas canvas) {
         try {
-            if (isLiquidGlassMode) {
-                RectF bounds = new RectF(0, 0, getWidth(), getHeight());
-                com.laki.keyboard.ui.glass.LiquidGlassUtils.drawLiquidGlassCard(getContext(), canvas, bounds, 12f);
-                for (Key key : keys) {
-                    drawKey(canvas, key);
-                }
-            } else if (isRgbMode) {
+            if (isRgbMode) {
                 // Dynamic live rendering for RGB animations
                 for (Key key : keys) {
                     drawKey(canvas, key);
@@ -469,17 +455,7 @@ public class QwertyCanvasKeyboardView extends BaseCanvasView {
             }
 
             // 2. Drawing logic
-            if (isLiquidGlassMode) {
-                if (key.isPressed) {
-                    canvas.save();
-                    canvas.scale(0.95f, 0.95f, key.bounds.centerX(), key.bounds.centerY());
-                }
-                com.laki.keyboard.ui.glass.LiquidGlassUtils.drawLiquidGlassKey(
-                    getContext(), canvas, key.bounds, 16f, key.isPressed, isSpecialKey(key)
-                );
-                tColor = com.laki.keyboard.ui.glass.LiquidGlassUtils.COLOR_GLASS_TEXT;
-                gColor = com.laki.keyboard.ui.glass.LiquidGlassUtils.COLOR_GLASS_GLOW;
-            } else if (isRgbMode) {
+            if (isRgbMode) {
                 if (key.isPressed) {
                     drawRoundedKey(canvas, key.bounds, kColor, true, stateLayerColor, showBorders);
                     tColor = Color.WHITE;
@@ -502,7 +478,7 @@ public class QwertyCanvasKeyboardView extends BaseCanvasView {
             if (key.hasIcon()) {
                 int iconTint = tColor;
                 // Fix shift icon tint: force theme color for visibility when shift is active
-                if (!isRgbMode && !isLiquidGlassMode && isActiveShift) {
+                if (!isRgbMode && isActiveShift) {
                     iconTint = activeShiftThemeColor;
                 }
                 drawKeyIcon(canvas, key.bounds, key.icon, iconTint, gColor);
@@ -511,10 +487,6 @@ public class QwertyCanvasKeyboardView extends BaseCanvasView {
                 // Bold and Neon for Spacebar
                 boolean isBold = (key.type == Key.Type.SPACE);
                 drawKeyText(canvas, key.bounds, key.label, tColor, factor, isBold, gColor);
-            }
-
-            if (isLiquidGlassMode && key.isPressed) {
-                canvas.restore();
             }
         } catch (Exception e) {
             LakiLogger.e("Error in drawKey of QwertyCanvasKeyboardView", e);
@@ -840,16 +812,12 @@ public class QwertyCanvasKeyboardView extends BaseCanvasView {
     @Override
     protected void onAttachedToWindow() {
         super.onAttachedToWindow();
-        try {
-            com.example.liquidglass.LightSourceController.INSTANCE.register(this);
-        } catch (Exception ignored) {}
     }
 
     @Override
     protected void onDetachedFromWindow() {
         super.onDetachedFromWindow();
         try {
-            com.example.liquidglass.LightSourceController.INSTANCE.unregister(this);
             com.laki.keyboard.managers.RgbEffectManager.getInstance().setEnabled(false);
             if (keyboardCache != null) {
                 keyboardCache.recycle();

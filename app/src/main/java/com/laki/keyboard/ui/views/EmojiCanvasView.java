@@ -169,41 +169,29 @@ public class EmojiCanvasView extends BaseCanvasView {
 
     private void drawCategoryBar(Canvas canvas) {
         try {
-            boolean isGlass = "liquid_glass".equalsIgnoreCase(Method.getKeyClr()) || "glass".equalsIgnoreCase(Method.getKeyClr()) || "#glass".equalsIgnoreCase(Method.getKeyClr());
             float backWidth = dp(48);
             float remainingWidth = getWidth() - backWidth;
             float itemWidth = remainingWidth / categoryIcons.length;
 
             RectF backRect = new RectF(dp(4), dp(4), backWidth - dp(4), topBarHeight - dp(4));
-            if (isGlass) {
-                com.laki.keyboard.ui.glass.LiquidGlassUtils.drawLiquidGlassKey(getContext(), canvas, backRect, 10f, false, true);
-            }
             float iconInset = dp(10);
             RectF backIconRect = new RectF(backRect.left + iconInset, backRect.top + iconInset, backRect.right - iconInset, backRect.bottom - iconInset);
-            Icons.setTint(isGlass ? Color.WHITE : textColor);
+            Icons.setTint(textColor);
             Icons.draw(canvas, IconType.LEFT, backIconRect);
             Icons.clearTint();
 
-            if (!isGlass) {
-                PaintUtils.setupStrokePaint(getContext(), keyPaint, textColor, 1f);
-                keyPaint.setAlpha(40);
-                float margin = dp(12);
-                canvas.drawLine(backWidth, margin, backWidth, topBarHeight - margin, keyPaint);
-            }
+            PaintUtils.setupStrokePaint(getContext(), keyPaint, textColor, 1f);
+            keyPaint.setAlpha(40);
+            float margin = dp(12);
+            canvas.drawLine(backWidth, margin, backWidth, topBarHeight - margin, keyPaint);
 
             for (int i = 0; i < categoryIcons.length; i++) {
                 RectF rect = new RectF(backWidth + i * itemWidth, 0, backWidth + (i + 1) * itemWidth, topBarHeight);
-                int iconClr = isGlass ? Color.WHITE : textColor;
+                int iconClr = textColor;
                 if (i == selectedCategoryIndex) {
-                    if (isGlass) {
-                        RectF selRect = new RectF(rect.left + dp(2), rect.top + dp(6), rect.right - dp(2), rect.bottom - dp(6));
-                        com.laki.keyboard.ui.glass.LiquidGlassUtils.drawLiquidGlassKey(getContext(), canvas, selRect, 12f, true, true);
-                        iconClr = Color.WHITE;
-                    } else {
-                        PaintUtils.setupFillPaint(statePaint, selectionColor);
-                        canvas.drawCircle(rect.centerX(), rect.centerY(), Math.min(rect.width(), rect.height()) * 0.45f, statePaint);
-                        iconClr = Method.getContrastColor(selectionColor);
-                    }
+                    PaintUtils.setupFillPaint(statePaint, selectionColor);
+                    canvas.drawCircle(rect.centerX(), rect.centerY(), Math.min(rect.width(), rect.height()) * 0.45f, statePaint);
+                    iconClr = Method.getContrastColor(selectionColor);
                 }
                 Icons.setTint(iconClr);
                 Icons.draw(canvas, categoryIcons[i], rect);
@@ -245,7 +233,6 @@ public class EmojiCanvasView extends BaseCanvasView {
 
     private void drawBottomBar(Canvas canvas) {
         try {
-            boolean isGlass = "liquid_glass".equalsIgnoreCase(Method.getKeyClr()) || "glass".equalsIgnoreCase(Method.getKeyClr()) || "#glass".equalsIgnoreCase(Method.getKeyClr());
             float yStart = getHeight() - bottomBarHeight;
             float margin = dp(6);
             float btnHeight = bottomBarHeight - margin * 2;
@@ -253,35 +240,21 @@ public class EmojiCanvasView extends BaseCanvasView {
             float delWidth = isLandscape() ? dp(100) : dp(60);
 
             RectF abcRect = new RectF(margin, yStart + margin, abcWidth, yStart + margin + btnHeight);
-            if (isGlass) {
-                com.laki.keyboard.ui.glass.LiquidGlassUtils.drawLiquidGlassKey(getContext(), canvas, abcRect, 10f, false, true);
-            } else {
-                PaintUtils.setupFillPaint(keyPaint, specialKeyColor);
-                canvas.drawRoundRect(abcRect, dp(10), dp(10), keyPaint);
-            }
-            int tClr = isGlass ? Color.WHITE : textColor;
-            PaintUtils.setupTextPaint(getContext(), textPaint, tClr, 16f, PaintUtils.TF_BOLD, Paint.Align.CENTER);
-            if (isGlass) com.laki.keyboard.ui.glass.LiquidGlassUtils.applyLegibilityShadow(getContext(), textPaint);
+            PaintUtils.setupFillPaint(keyPaint, specialKeyColor);
+            canvas.drawRoundRect(abcRect, dp(10), dp(10), keyPaint);
+            PaintUtils.setupTextPaint(getContext(), textPaint, textColor, 16f, PaintUtils.TF_BOLD, Paint.Align.CENTER);
             canvas.drawText("Abc", abcRect.centerX(), abcRect.centerY() - ((textPaint.descent() + textPaint.ascent()) / 2), textPaint);
 
             RectF delRect = new RectF(getWidth() - delWidth - margin, yStart + margin, getWidth() - margin, yStart + margin + btnHeight);
-            if (isGlass) {
-                com.laki.keyboard.ui.glass.LiquidGlassUtils.drawLiquidGlassKey(getContext(), canvas, delRect, 10f, false, true);
-            } else {
-                PaintUtils.setupFillPaint(keyPaint, specialKeyColor);
-                canvas.drawRoundRect(delRect, dp(10), dp(10), keyPaint);
-            }
-            Icons.setTint(tClr);
+            PaintUtils.setupFillPaint(keyPaint, specialKeyColor);
+            canvas.drawRoundRect(delRect, dp(10), dp(10), keyPaint);
+            Icons.setTint(textColor);
             Icons.draw(canvas, IconType.BACKSPACE, delRect);
             Icons.clearTint();
 
             RectF spaceRect = new RectF(abcWidth + margin * 2, yStart + margin, getWidth() - delWidth - margin * 2, yStart + margin + btnHeight);
-            if (isGlass) {
-                com.laki.keyboard.ui.glass.LiquidGlassUtils.drawLiquidGlassKey(getContext(), canvas, spaceRect, 10f, false, false);
-            } else {
-                PaintUtils.setupFillPaint(keyPaint, keyColor);
-                canvas.drawRoundRect(spaceRect, dp(10), dp(10), keyPaint);
-            }
+            PaintUtils.setupFillPaint(keyPaint, keyColor);
+            canvas.drawRoundRect(spaceRect, dp(10), dp(10), keyPaint);
         } catch (Exception e) {
             logE("Error in drawBottomBar", e);
         }
@@ -374,21 +347,5 @@ public class EmojiCanvasView extends BaseCanvasView {
             if (listener != null) listener.onEmojiClick(emoji);
             if (selectedCategoryIndex != 0) saveToHistory(emoji);
         }
-    }
-
-    @Override
-    protected void onAttachedToWindow() {
-        super.onAttachedToWindow();
-        try {
-            com.laki.keyboard.ui.glass.qwea0.LightSourceController.INSTANCE.register(this);
-        } catch (Exception ignored) {}
-    }
-
-    @Override
-    protected void onDetachedFromWindow() {
-        super.onDetachedFromWindow();
-        try {
-            com.laki.keyboard.ui.glass.qwea0.LightSourceController.INSTANCE.unregister(this);
-        } catch (Exception ignored) {}
     }
 }

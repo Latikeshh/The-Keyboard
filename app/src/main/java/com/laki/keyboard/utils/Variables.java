@@ -16,8 +16,6 @@ public class Variables {
     public static final String COLOR_DEFAULT_BG = "#1A1A1B";
     public static final String COLOR_DEFAULT_KEY = "#2D2D2E";
     public static final String COLOR_DEFAULT_TEXT = "#FFFFFF";
-    public static final String COLOR_LIQUID_GLASS_KEY = "liquid_glass";
-
 
     public static final String[] HOUR_LABELS = {
             "12am", "1am", "2am", "3am", "4am", "5am", "6am", "7am", "8am", "9am", "10am", "11a",

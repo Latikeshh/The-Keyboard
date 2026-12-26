@@ -67,7 +67,9 @@ public enum IconType {
     DELETE("delete"),
     NATURE("nature"),
     SYMBOL("symbol"),
-    WORDBOARD("wordboard");
+    WORDBOARD("wordboard"),
+    FLASH("flash"),
+    REFRESH("refresh");
     private final String value;
 
     IconType(String value) {

@@ -165,9 +165,6 @@ public class ThemeCanvasView extends BaseCanvasView {
             if ("rgb".equalsIgnoreCase(item.key)) {
                 return Color.DKGRAY;
             }
-            if ("liquid_glass".equalsIgnoreCase(item.key) || "glass".equalsIgnoreCase(item.key)) {
-                return 0xFF80C0FF;
-            }
             return Color.parseColor(item.key);
         }, Color.GRAY));
         canvas.drawCircle(rect.right - dp(12), rect.bottom - dp(12), dotSize/2, keyPaint);

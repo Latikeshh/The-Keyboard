@@ -66,8 +66,6 @@ public class DebugActivity extends BaseSettingsActivity {
 
     @Override
     protected void prepareData() {
-        items.add(new SettingsItem("GitHub Dictionary Status", "check_dict_stats", "View 384k+ SQLite word count & sync status", IconType.SYNC));
-        items.add(new SettingsItem("Keyboard Playground", "playground", "Test QWERTY, Emojis, Numbers & Themes", IconType.GAMEICON));
         items.add(new SettingsItem("Check Error Log", "check_error", "Verify if Error.txt is being generated", IconType.HELP));
         items.add(new SettingsItem("Sync Contact Names", "sync_contacts", "Help AI recognize your friends", IconType.NATURE));
         items.add(new SettingsItem("Download Data (ZIP)", "download_words", "Export vocabulary and Error.txt", IconType.CLIPBOARD));
@@ -76,12 +74,6 @@ public class DebugActivity extends BaseSettingsActivity {
     @Override
     protected void handleAction(String action) {
         switch (action) {
-            case "check_dict_stats":
-                showDictionaryStatsDialog();
-                break;
-            case "playground":
-                Navigator.launch(this, TestKeyboardActivity.class);
-                break;
             case "check_error":
                 checkErrorStatus();
                 break;
@@ -93,27 +85,6 @@ public class DebugActivity extends BaseSettingsActivity {
                 downloadDataZip();
                 break;
         }
-    }
-
-    private void showDictionaryStatsDialog() {
-        String info = com.laki.keyboard.ai.dictionaries.DictionaryStats.getDetailedDictionaryInfo(this);
-        android.widget.TextView tv = new android.widget.TextView(this);
-        tv.setText(info);
-        tv.setTextSize(13);
-        tv.setTextColor(0xFF00E5FF);
-        tv.setBackgroundColor(0x2200E5FF);
-        tv.setPadding(30, 30, 30, 30);
-        tv.setTypeface(android.graphics.Typeface.MONOSPACE);
-
-        new com.laki.keyboard.ui.components.LakiDialog(this)
-                .setTitle("GitHub Dictionary Status")
-                .setCustomView(tv)
-                .setPositiveButton("Force GitHub Sync", v -> {
-                    LakiToast.showInfo(this, "Checking GitHub for updates...");
-                    com.laki.keyboard.ai.loaders.GitHubDictionaryDownloader.getInstance().syncManifestAndCoreAsync(getApplicationContext());
-                })
-                .setNegativeButton("Close", null)
-                .show();
     }
 
     private void checkAndRequestContactsPermission() {

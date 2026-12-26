@@ -3,10 +3,8 @@ package com.laki.keyboard.ui.activity;
 import android.content.SharedPreferences;
 import android.os.Bundle;
 
-import com.laki.keyboard.managers.OverallShared;
 import com.laki.keyboard.managers.RgbEffectManager;
 import com.laki.keyboard.models.SettingsItem;
-import com.laki.keyboard.utils.Method;
 import com.laki.keyboard.utils.Variables;
 import com.laki.keyboard.utils.helpers.Navigator;
 import com.laki.keyboard.utils.ui.icon.IconType;
@@ -53,9 +51,6 @@ public class OptionsActivity extends BaseSettingsActivity {
         boolean autoCorrectOn = high.getBoolean("auto_correct_enabled", true);
         boolean rgbEnabled = high.getBoolean("rgb_glow_enabled", false);
 
-        OverallShared shared = OverallShared.getInstance(this);
-        boolean liquidGlassEnabled = "liquid_glass".equalsIgnoreCase(shared.getString("kcolor", "")) || "#glass".equalsIgnoreCase(shared.getString("bgclr", ""));
-
         if (currentType.equals(TYPE_FONTS) || currentType.equals(TYPE_SETTINGS)) {
             items.add(SettingsItem.header("Custom Text"));
             items.add(new SettingsItem("Spacebar Text", "s_text", "Current: " + sText, IconType.ABC));
@@ -71,7 +66,6 @@ public class OptionsActivity extends BaseSettingsActivity {
 
         if (currentType.equals(TYPE_EFFECTS) || currentType.equals(TYPE_SETTINGS)) {
             items.add(SettingsItem.header("Special Themes & Animations"));
-            items.add(new SettingsItem("Liquid Glass Theme", "toggle_liquid_glass", liquidGlassEnabled, IconType.MAGIC));
             items.add(new SettingsItem("RGB Neon Glow", "toggle_rgb_glow", rgbEnabled, IconType.PALETTE));
         }
 
@@ -122,14 +116,6 @@ public class OptionsActivity extends BaseSettingsActivity {
     public void onSettingChanged(SettingsItem item, boolean isChecked) {
         String key = null;
         switch (item.action) {
-            case "toggle_liquid_glass":
-                if (isChecked) {
-                    Method.setTheme("#glass", "liquid_glass", "#FFFFFF", false);
-                } else {
-                    Method.setTheme(Variables.COLOR_DEFAULT_BG, Variables.COLOR_DEFAULT_KEY, Variables.COLOR_DEFAULT_TEXT, true);
-                }
-                refreshData();
-                return;
             case "toggle_app_theme":
                 key = "app_theme_enabled";
                 break;

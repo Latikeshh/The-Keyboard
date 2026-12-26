@@ -23,7 +23,6 @@ public class CustomizationActivity extends BaseSettingsActivity {
     @Override
     protected void prepareData() {
         items.add(SettingsItem.header("Visuals"));
-        items.add(new SettingsItem("Keyboard Playground", "playground", "Test QWERTY, Emojis, Numbers & Themes", IconType.GAMEICON));
         items.add(new SettingsItem("Keyboard Themes", "themes", "Change the look and feel", IconType.NATURE));
         items.add(new SettingsItem("Keyboard Height", "height", Method.getKbdHeight(this) + "px", IconType.RESIZER));
         items.add(new SettingsItem("Keyboard Effects", "effects", "Animations, RGB & Glow", IconType.MAGIC));
@@ -66,9 +65,6 @@ public class CustomizationActivity extends BaseSettingsActivity {
                 break;
             case "go_settings_general":
                 Navigator.launchWithExtra(this, OptionsActivity.class, OptionsActivity.EXTRA_TYPE, OptionsActivity.TYPE_GENERAL);
-                break;
-            case "playground":
-                Navigator.launch(this, TestKeyboardActivity.class);
                 break;
             case "themes":
                 Navigator.launch(this, ThemeActivity.class);

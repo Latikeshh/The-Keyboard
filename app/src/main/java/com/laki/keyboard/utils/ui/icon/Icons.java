@@ -84,9 +84,17 @@ public class Icons {
 		return new Drawable() {
 			@Override
 			public void draw(@NonNull Canvas canvas) {
+				android.graphics.Rect bounds = getBounds();
+				int w = (bounds != null && bounds.width() > 0) ? bounds.width() : size;
+				int h = (bounds != null && bounds.height() > 0) ? bounds.height() : size;
+				canvas.save();
+				if (bounds != null) {
+					canvas.translate(bounds.left, bounds.top);
+				}
 				Icons.setTint(color);
-				Icons.draw(canvas, icon, size, size);
+				Icons.draw(canvas, icon, w, h);
 				Icons.clearTint();
+				canvas.restore();
 			}
 
 			@Override public void setAlpha(int alpha) { p.setAlpha(alpha); }
@@ -100,6 +108,10 @@ public class Icons {
 	// ✅ UPDATED SWITCH (Enum based, all icons preserved)
 	private static String getPathData(IconType icon) {
 		switch (icon) {
+			case FLASH:
+				return "M7 2v11h3v9l7-12h-4l4-8z";
+			case REFRESH:
+				return "M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z";
 			case MAGIC:
 				return "m18 9.064a3.049 3.049 0 0 0 -.9-2.164 3.139 3.139 0 0 0 -4.334 0l-11.866 11.869a3.064 3.064 0 0 0 4.33 4.331l11.87-11.869a3.047 3.047 0 0 0 .9-2.167zm-14.184 12.624a1.087 1.087 0 0 1 -1.5 0 1.062 1.062 0 0 1 0-1.5l7.769-7.77 1.505 1.505zm11.872-11.872-2.688 2.689-1.5-1.505 2.689-2.688a1.063 1.063 0 1 1 1.5 1.5zm-10.825-6.961 1.55-.442.442-1.55a1.191 1.191 0 0 1 2.29 0l.442 1.55 1.55.442a1.191 1.191 0 0 1 0 2.29l-1.55.442-.442 1.55a1.191 1.191 0 0 1 -2.29 0l-.442-1.55-1.55-.442a1.191 1.191 0 0 1 0-2.29zm18.274 14.29-1.55.442-.442 1.55a1.191 1.191 0 0 1 -2.29 0l-.442-1.55-1.55-.442a1.191 1.191 0 0 1 0-2.29l1.55-.442.442-1.55a1.191 1.191 0 0 1 2.29 0l.442 1.55 1.55.442a1.191 1.191 0 0 1 0 2.29zm-5.382-14.645 1.356-.387.389-1.358a1.042 1.042 0 0 1 2 0l.387 1.356 1.356.387a1.042 1.042 0 0 1 0 2l-1.356.387-.387 1.359a1.042 1.042 0 0 1 -2 0l-.387-1.355-1.358-.389a1.042 1.042 0 0 1 0-2z";
 			case GAMEICON:

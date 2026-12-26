@@ -22,12 +22,7 @@ public class SettingsItemUI {
     public static View create(Context context) {
         CardView card = LakiLayout.card(context, MATCH, WRAP);
         card.setRadius(Method.dpToPx(context, 16));
-        boolean isGlassTheme = "liquid_glass".equalsIgnoreCase(Method.getKeyClr()) || "glass".equalsIgnoreCase(Method.getKeyClr()) || "#glass".equalsIgnoreCase(Method.getBgClr());
-        if (isGlassTheme) {
-            card.setCardBackgroundColor(0x25FFFFFF);
-        } else {
-            card.setCardBackgroundColor(0xFF1C1C1E);
-        }
+        card.setCardBackgroundColor(0xFF1C1C1E);
 
         LinearLayout root = LakiLayout.horizontal(context, MATCH, WRAP);
         LakiParams.gravity(root, Gravity.CENTER_VERTICAL);

@@ -78,9 +78,6 @@ public abstract class BaseCanvasView extends FrameLayout {
 
     protected int getPrimaryColor() { 
         String clr = Method.getKeyClr();
-        if ("liquid_glass".equalsIgnoreCase(clr) || "glass".equalsIgnoreCase(clr) || "#glass".equalsIgnoreCase(clr)) {
-            return Color.WHITE;
-        }
         if (clr.contains(",")) clr = clr.split(",")[0];
         try {
             return Color.parseColor(clr.trim());
@@ -93,9 +90,6 @@ public abstract class BaseCanvasView extends FrameLayout {
 
     protected int getBackgroundColor() { 
         String clr = Method.getBgClr();
-        if ("liquid_glass".equalsIgnoreCase(clr) || "glass".equalsIgnoreCase(clr) || "#glass".equalsIgnoreCase(clr)) {
-            return 0xFF161C26;
-        }
         if (clr.contains(",")) clr = clr.split(",")[0];
         try {
             return Color.parseColor(clr.trim());
@@ -135,10 +129,6 @@ public abstract class BaseCanvasView extends FrameLayout {
     }
 
     protected void drawLakiCard(Canvas canvas, RectF rect, String colorStr, float radius) {
-        if ("liquid_glass".equalsIgnoreCase(colorStr) || "glass".equalsIgnoreCase(colorStr) || "#glass".equalsIgnoreCase(colorStr)) {
-            com.laki.keyboard.ui.glass.LiquidGlassUtils.drawLiquidGlassCard(getContext(), canvas, rect, radius);
-            return;
-        }
         if (colorStr.contains(",")) {
             String[] parts = colorStr.split(",");
             int[] colors = new int[parts.length];

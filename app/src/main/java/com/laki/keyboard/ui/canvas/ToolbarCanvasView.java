@@ -74,15 +74,13 @@ public class ToolbarCanvasView extends LinearLayout {
                 container.removeAllViews();
             }
 
-            boolean isGlass = "liquid_glass".equalsIgnoreCase(Method.getKeyClr()) || "glass".equalsIgnoreCase(Method.getKeyClr()) || "#glass".equalsIgnoreCase(Method.getKeyClr()) || "#glass".equalsIgnoreCase(Method.getBgClr());
-
             for (int i = 0; i < Math.min(toolbarIcons.size(), MAX_SLOTS); i++) {
                 IconType type = toolbarIcons.get(i);
                 if (type == null) continue;
 
                 IconView iconView = new IconView(getContext());
                 iconView.setIcon(type);
-                iconView.setIconColor(isGlass ? Color.WHITE : iconColor);
+                iconView.setIconColor(iconColor);
                 iconView.setIconPadding((int) (Variables.KeyboardIcons * 0.25f)); // Dynamic padding based on size
                 iconView.setStateLayerColor(stateLayerColor);
                 iconView.setLayoutParams(new FrameLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
@@ -100,22 +98,16 @@ public class ToolbarCanvasView extends LinearLayout {
 
     public void updateColors(AppThemeManager.ThemeColors theme) {
         try {
-            boolean isGlass = "liquid_glass".equalsIgnoreCase(Method.getKeyClr()) || "glass".equalsIgnoreCase(Method.getKeyClr()) || "#glass".equalsIgnoreCase(Method.getKeyClr()) || "#glass".equalsIgnoreCase(Method.getBgClr());
-            if (isGlass) {
-                iconColor = Color.WHITE;
-                stateLayerColor = 0x30FFFFFF;
-            } else {
-                iconColor = Method.textclr();
-                String bgClrStr = Method.getBgClr().split(",")[0];
-                int bgColor = Color.parseColor(bgClrStr);
-                
-                if (Math.abs(Color.luminance(iconColor) - Color.luminance(bgColor)) < 0.15) {
-                    iconColor = Method.getContrastColor(bgColor);
-                }
-
-                stateLayerColor = Color.luminance(bgColor) > 0.5 ? 
-                        Color.argb(31, 0, 0, 0) : Color.argb(31, 255, 255, 255);
+            iconColor = Method.textclr();
+            String bgClrStr = Method.getBgClr().split(",")[0];
+            int bgColor = Color.parseColor(bgClrStr);
+            
+            if (Math.abs(Color.luminance(iconColor) - Color.luminance(bgColor)) < 0.15) {
+                iconColor = Method.getContrastColor(bgColor);
             }
+
+            stateLayerColor = Color.luminance(bgColor) > 0.5 ? 
+                    Color.argb(31, 0, 0, 0) : Color.argb(31, 255, 255, 255);
             refreshIcons();
             invalidate();
         } catch (Exception e) {
@@ -204,48 +196,9 @@ public class ToolbarCanvasView extends LinearLayout {
     @Override
     protected void onDraw(Canvas canvas) {
         super.onDraw(canvas);
-        boolean isGlass = "liquid_glass".equalsIgnoreCase(Method.getKeyClr()) || "glass".equalsIgnoreCase(Method.getKeyClr()) || "#glass".equalsIgnoreCase(Method.getKeyClr()) || "#glass".equalsIgnoreCase(Method.getBgClr());
-        if (isGlass) {
-            float margin = 3 * density;
-            for (FrameLayout container : containers) {
-                if (container.getChildCount() > 0 && container.getChildAt(0) instanceof IconView) {
-                    IconView iconView = (IconView) container.getChildAt(0);
-                    boolean isPressed = (activeIconView == iconView) && iconView.isPressed();
-                    RectF cardRect = new RectF(container.getLeft() + margin, container.getTop() + margin, container.getRight() - margin, container.getBottom() - margin);
-                    if (isPressed) {
-                        canvas.save();
-                        canvas.scale(0.95f, 0.95f, cardRect.centerX(), cardRect.centerY());
-                    }
-                    com.laki.keyboard.ui.glass.LiquidGlassUtils.drawLiquidGlassKey(getContext(), canvas, cardRect, 16f, isPressed, true);
-                    if (isPressed) {
-                        canvas.restore();
-                    }
-                }
-            }
-        }
-    }
-
-
-    @Override
-    protected void onAttachedToWindow() {
-        super.onAttachedToWindow();
-        try {
-            com.example.liquidglass.LightSourceController.INSTANCE.register(this);
-        } catch (Exception ignored) {}
-    }
-
-    @Override
-    protected void onDetachedFromWindow() {
-        super.onDetachedFromWindow();
-        try {
-            com.example.liquidglass.LightSourceController.INSTANCE.unregister(this);
-        } catch (Exception ignored) {}
     }
 
     public void setOnToolbarEventListener(OnToolbarEventListener listener) {
         this.listener = listener;
     }
-
-
-
 }

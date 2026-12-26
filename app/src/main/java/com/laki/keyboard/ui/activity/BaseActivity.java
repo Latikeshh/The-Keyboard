@@ -68,12 +68,7 @@ public abstract class BaseActivity extends AppCompatActivity {
 
     protected void setLakiContentView(View content, String title, @Nullable String subtitle, boolean showBack, @Nullable IconType rightIcon, @Nullable View.OnClickListener rightListener) {
         LinearLayout root = LakiLayout.vertical(this, MATCH, MATCH);
-        boolean isGlassTheme = "liquid_glass".equalsIgnoreCase(Method.getKeyClr()) || "glass".equalsIgnoreCase(Method.getKeyClr()) || "#glass".equalsIgnoreCase(Method.getBgClr());
-        if (isGlassTheme) {
-            Method.applyBackground(root, "#glass");
-        } else {
-            root.setBackgroundColor(Color.BLACK);
-        }
+        root.setBackgroundColor(Color.BLACK);
         
         // Add Standardized Toolbar
         toolbarView = createLakiToolbar(title, subtitle, showBack, rightIcon, rightListener);

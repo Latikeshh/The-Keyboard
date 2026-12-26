@@ -27,13 +27,9 @@
 
 ---
 
-### 🎨 2. Real-Time Liquid Glass & Shader UI
+### 🎨 2. Real-Time Hardware-Accelerated Rendering
 * **Hardware-Accelerated Blur & Effects**:
   * Native C++ NDK layer (`boxblur`, `gauss_iir`, ARM NEON optimizations).
-  * Android 14+ Runtime Shader integration (`Shaders.kt`, chromatic aberration, dispersion maps, displacement maps, edge highlighting).
-* **Liquid Glass Design System**:
-  * Customizable glass components including `LiquidGlassButton`, `LiquidGlassChip`, `LiquidGlassTabBar`, `LiquidGlassDialogBuilder`, `LiquidGlassToast`, `LiquidGlassView`, and `LiquidGlassFab`.
-  * Seamless Compose-to-View bridge (`LiquidGlassComposeBridge.kt`).
 
 ---
 
@@ -115,15 +111,14 @@ The-Keyboard/
 │       │   │   ├── CMakeLists.txt     # CMake compilation script
 │       │   │   ├── boxblur.cpp        # Native box blur algorithm
 │       │   │   ├── gauss_iir.cpp      # Gaussian IIR filter
-│       │   │   ├── gauss_iir_neon.cpp # ARM NEON accelerated Gaussian filter
-│       │   │   └── chromatic_aberration.cpp # Shader post-processing
+│       │   │   └── gauss_iir_neon.cpp # ARM NEON accelerated Gaussian filter
 │       │   ├── assets/                # Dictionary databases, datasets, & word lists
 │       │   ├── java/com/laki/keyboard/
 │       │   │   ├── ai/                # SymSpell, N-grams, Safety Gate, Neural Reranker
 │       │   │   ├── core/              # InputMethodService implementation
 │       │   │   ├── games/             # WordBoard, AmazingBrick, Particle Systems
 │       │   │   ├── managers/          # Theme, Contact, Email, Stats, Analytics
-│       │   │   ├── ui/                # Activities, Canvas Views, Liquid Glass, Graphs
+│       │   │   ├── ui/                # Activities, Canvas Views, Graphs
 │       │   │   └── utils/             # Helpers, DB Handlers, Adapters, SVG parsers
 │       │   └── res/                   # Layouts, Themes, Values, Drawables
 ├── DICTIONARY_GUIDE.md                # Guide for integrating Latikeshh/dictionary dataset

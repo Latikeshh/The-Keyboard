@@ -12,8 +12,6 @@ import android.view.View;
 import android.widget.PopupWindow;
 
 import com.laki.keyboard.base.BaseLakiComponent;
-import com.laki.keyboard.ui.glass.qwea0.GlassMaterial;
-import com.laki.keyboard.ui.glass.qwea0.LiquidGlassView;
 import com.laki.keyboard.utils.Method;
 import com.laki.keyboard.utils.Variables;
 import com.laki.keyboard.utils.ui.icon.Icons;
@@ -125,7 +123,7 @@ public class KeyShow extends BaseLakiComponent {
         }
     }
 
-    private static class PopupView extends LiquidGlassView {
+    private static class PopupView extends View {
         public List<String> options;
         private Key key;
         private float kw, kh;
@@ -156,19 +154,6 @@ public class KeyShow extends BaseLakiComponent {
             this.textColor = textColor;
             this.options = options;
             this.selectedIndex = 0;
-
-            boolean isGlassPopup = "liquid_glass".equalsIgnoreCase(Method.getKeyClr()) || "glass".equalsIgnoreCase(Method.getKeyClr()) || "#glass".equalsIgnoreCase(Method.getKeyClr());
-            if (isGlassPopup) {
-                setEnableDynamicBackground(true);
-                setMaterial(GlassMaterial.REGULAR);
-                setCornerRadius(12f * Variables.density);
-                setRefractionHeight(12f * Variables.density);
-                setBevelWidth(24f * Variables.density);
-                setDispersionStrength(0.12f);
-                setEnableSensorHighlight(true);
-                setEnableAdaptiveTint(true);
-                setPressScale(0.95f);
-            }
         }
 
         public void setNeckPosition(float x) {
@@ -205,59 +190,45 @@ public class KeyShow extends BaseLakiComponent {
             try {
                 if (key == null) return;
 
-                boolean isGlassPopup = "liquid_glass".equalsIgnoreCase(Method.getKeyClr()) || "glass".equalsIgnoreCase(Method.getKeyClr()) || "#glass".equalsIgnoreCase(Method.getKeyClr());
-
-                if (isGlassPopup) {
-                    super.onDraw(canvas);
-                } else {
-                    float pw = getWidth();
-                    float ph = getHeight();
-                    float bubbleH = ph * 0.7f;
-                    float radius = 10 * Variables.density;
-                    rect.set(0, 0, pw, bubbleH);
-
-                    bgPaint.setColor(bgColor);
-                    path.reset();
-                    path.addRoundRect(rect, radius, radius, Path.Direction.CW);
-
-                    float neckBottomWidth = kw * 0.8f;
-                    float nbLeft = neckCenterX - neckBottomWidth / 2f;
-                    float nbRight = neckCenterX + neckBottomWidth / 2f;
-
-                    path.moveTo(nbLeft, ph);
-                    path.lineTo(nbRight, ph);
-                    path.lineTo(neckCenterX + radius, bubbleH);
-                    path.lineTo(neckCenterX - radius, bubbleH);
-                    path.close();
-
-                    canvas.drawPath(path, bgPaint);
-                }
-
                 float pw = getWidth();
                 float ph = getHeight();
-                int count = (options != null) ? options.size() + 1 : 1;
-                float itemW = pw / count;
                 float bubbleH = ph * 0.7f;
                 float radius = 10 * Variables.density;
+                rect.set(0, 0, pw, bubbleH);
+
+                bgPaint.setColor(bgColor);
+                path.reset();
+                path.addRoundRect(rect, radius, radius, Path.Direction.CW);
+
+                float neckBottomWidth = kw * 0.8f;
+                float nbLeft = neckCenterX - neckBottomWidth / 2f;
+                float nbRight = neckCenterX + neckBottomWidth / 2f;
+
+                path.moveTo(nbLeft, ph);
+                path.lineTo(nbRight, ph);
+                path.lineTo(neckCenterX + radius, bubbleH);
+                path.lineTo(neckCenterX - radius, bubbleH);
+                path.close();
+
+                canvas.drawPath(path, bgPaint);
+
+                int count = (options != null) ? options.size() + 1 : 1;
+                float itemW = pw / count;
 
                 if (options != null && !options.isEmpty()) {
-                    selectPaint.setColor(isGlassPopup ? 0x604285F4 : Method.adjustColor(bgColor, 1.2f, 0.8f));
+                    selectPaint.setColor(Method.adjustColor(bgColor, 1.2f, 0.8f));
                     optionRect.set(selectedIndex * itemW + 4, 4, (selectedIndex + 1) * itemW - 4, bubbleH - 4);
                     canvas.drawRoundRect(optionRect, radius * 0.8f, radius * 0.8f, selectPaint);
                 }
 
-                textPaint.setColor(isGlassPopup ? Color.WHITE : textColor);
-                if (isGlassPopup) {
-                    textPaint.setShadowLayer(2 * Variables.density, 0, Variables.density, 0x66000000);
-                } else {
-                    textPaint.clearShadowLayer();
-                }
+                textPaint.setColor(textColor);
+                textPaint.clearShadowLayer();
                 textPaint.setTextSize(bubbleH * 0.5f);
 
                 float ty = bubbleH / 2 - ((textPaint.descent() + textPaint.ascent()) / 2);
                 
                 if (key.hasIcon()) {
-                    Icons.setTint(isGlassPopup ? Color.WHITE : textColor);
+                    Icons.setTint(textColor);
                     rect.set(0, 0, itemW, bubbleH);
                     Icons.draw(canvas, key.icon, rect);
                     Icons.clearTint();
