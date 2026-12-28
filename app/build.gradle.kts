@@ -20,7 +20,7 @@ android {
 
     signingConfigs {
         create("release") {
-            storeFile = file("src/main/assets/laki.class")
+            storeFile = file("src/main/assets/key123456.class")
             storePassword = "123456"
             keyAlias = "key123456"
             keyPassword = "123456"

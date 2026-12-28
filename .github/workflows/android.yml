@@ -31,8 +31,14 @@ jobs:
     - name: Grant execute permission for gradlew
       run: chmod +x gradlew
 
-    - name: Build Debug APK
-      run: ./gradlew assembleDebug --stacktrace
+    - name: Build Release & Debug APKs
+      run: ./gradlew assembleRelease assembleDebug --stacktrace
+
+    - name: Upload Release APK Artifact
+      uses: actions/upload-artifact@v4
+      with:
+        name: THE-KEYBOARD-release-apk
+        path: app/build/outputs/apk/release/app-release.apk
 
     - name: Upload Debug APK Artifact
       uses: actions/upload-artifact@v4
@@ -56,6 +62,7 @@ jobs:
           - 🎨 **Modern Material 3 Glassmorphic Toasts**: Redesigned floating pill toasts with adaptive dark/light contrast and colored status badges.
           - 📊 **Secret Menu Metrics**: Real-time tracking & display for database downloads & manifest update checks.
         files: |
+          app/build/outputs/apk/release/app-release.apk
           app/build/outputs/apk/debug/app-debug.apk
       env:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
