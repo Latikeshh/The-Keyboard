@@ -1,17 +1,23 @@
-name: Android CI
+name: Android CI & Release
 
 on:
   push:
     branches: [ "main" ]
+    tags:
+      - 'v*'
   pull_request:
     branches: [ "main" ]
 
 jobs:
   build:
+    name: Build & Release
     runs-on: ubuntu-latest
 
     steps:
-    - uses: actions/checkout@v4
+    - name: Checkout Repository
+      uses: actions/checkout@v4
+      with:
+        fetch-depth: 0
 
     - name: Set up JDK 17
       uses: actions/setup-java@v4
@@ -22,5 +28,31 @@ jobs:
     - name: Grant execute permission for gradlew
       run: chmod +x gradlew
 
-    - name: Build with Gradle
-      run: ./gradlew assembleDebug
+    - name: Build Debug APK
+      run: ./gradlew assembleDebug --stacktrace
+
+    - name: Upload APK Artifact
+      uses: actions/upload-artifact@v4
+      with:
+        name: LakiKeyboard-debug-apk
+        path: app/build/outputs/apk/debug/app-debug.apk
+
+    - name: Create Automatic GitHub Release
+      if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/')
+      uses: softprops/action-gh-release@v2
+      with:
+        tag_name: release-v${{ github.run_number }}
+        name: "LakiKeyboard Release v${{ github.run_number }}"
+        body: |
+          🚀 **LakiKeyboard Release v${{ github.run_number }}**
+          
+          ### ✨ Key Features & Improvements:
+          - 🧠 **Manifest v2 & MD5 Integration**: Lightweight bandwidth-saving update verification matching `Latikeshh/dictionary` Version 2.
+          - ⚡ **Stream-Copy Database Replacement**: Guaranteed offline database update commits on Android.
+          - 💬 **GitHub Dictionary Shortcuts**: Native query support for 452+ chat shortcuts (`cya` ➔ `See you!`, `gn` ➔ `Good night!`, `idk` ➔ `I don't know`).
+          - 🎨 **Modern Material 3 Glassmorphic Toasts**: Redesigned floating pill toasts with adaptive dark/light contrast and colored status badges.
+          - 📊 **Secret Menu Metrics**: Real-time tracking & display for database downloads & manifest update checks.
+        files: |
+          app/build/outputs/apk/debug/app-debug.apk
+      env:
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

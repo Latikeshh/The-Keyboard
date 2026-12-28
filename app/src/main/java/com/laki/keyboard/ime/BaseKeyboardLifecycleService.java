@@ -93,11 +93,12 @@ abstract class BaseKeyboardLifecycleService extends InputMethodService implement
         KeyboardAnalyticsTracker.init(this);
         improvementAdapter = new KeyboardImprovementAdapter(this);
 
-        com.laki.keyboard.ai.loaders.GitHubDictionaryDownloader.getInstance().addOnSyncListener(syncing -> {
+        com.laki.keyboard.ai.loaders.GitHubDictionaryDownloader.getInstance().addOnSyncListener(status -> {
             mainHandler.post(() -> {
                 if (rootLayout != null) {
-                    rootLayout.getTopToolbar().setLoading(syncing, "Syncing dictionary...");
-                    if (!syncing) {
+                    boolean isSyncing = (status == com.laki.keyboard.ai.loaders.GitHubDictionaryDownloader.SyncStatus.CHECKING || status == com.laki.keyboard.ai.loaders.GitHubDictionaryDownloader.SyncStatus.DOWNLOADING);
+                    rootLayout.getTopToolbar().setLoading(isSyncing, "Syncing dictionary...");
+                    if (!isSyncing) {
                         updateSuggestions();
                     }
                 }

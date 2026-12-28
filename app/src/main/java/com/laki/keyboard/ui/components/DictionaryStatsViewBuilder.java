@@ -173,6 +173,11 @@ public class DictionaryStatsViewBuilder {
         card.addView(createSimpleDetailRow(context, IconType.SETTING, "Local Database", dbFile != null && dbFile.exists() ? dbFile.getName() : "Missing", textColorPrimary, textColorSecondary));
         card.addView(createSimpleDetailRow(context, IconType.MAGIC, "AI SymSpell Engine", isAiReady ? "Active (In-Memory RAM)" : "Initializing...", isAiReady ? 0xFF34A853 : textColorPrimary, textColorSecondary));
 
+        int dictCount = GitHubDictionaryDownloader.getInstance().getDictionaryDownloadCount(context);
+        int manifestCount = GitHubDictionaryDownloader.getInstance().getManifestDownloadCount(context);
+        card.addView(createSimpleDetailRow(context, IconType.DOWNLOAD, "DB Downloaded", String.format(Locale.US, "%d time(s)", dictCount), textColorPrimary, textColorSecondary));
+        card.addView(createSimpleDetailRow(context, IconType.SYNC, "Manifest Checked", String.format(Locale.US, "%d time(s)", manifestCount), textColorPrimary, textColorSecondary));
+
         // 5. Google Material Action Pill Buttons
         LinearLayout btnRow = LakiLayout.horizontal(context, MATCH, WRAP);
 

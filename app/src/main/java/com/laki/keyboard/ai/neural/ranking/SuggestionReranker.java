@@ -24,7 +24,8 @@ public class SuggestionReranker {
         for (SuggestionScorer.ScoredSuggestion s : suggestions) {
             NeuralInput input = new NeuralInput(typedWord, s.word, s.confidence, contextSize, prevWord, prevPrevWord);
             double neural = inferenceEngine.infer(input, weights).value;
-            double finalScore = (s.confidence * 0.65) + (neural * 0.35);
+            // Protect high confidence shortcut expansions from neural prefix penalty
+            double finalScore = s.confidence >= 1.25 ? s.confidence : (s.confidence * 0.65) + (neural * 0.35);
             candidates.add(new NeuralSuggestionCandidate(s, neural, finalScore));
         }
 

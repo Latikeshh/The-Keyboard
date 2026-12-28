@@ -361,10 +361,21 @@ public class AIEngine extends BaseLakiComponent implements SpellCheckerSession.S
             if (!"English".equals(currentLanguage)) {
                 List<String> devanagariVariants = devanagariEngine.transliterate(currentWord);
                 for (String dev : devanagariVariants) {
-                    finalScored.add(new SuggestionScorer.ScoredSuggestion(dev, 1.0, false));
+                    finalScored.add(new SuggestionScorer.ScoredSuggestion(dev, 1.2, false));
                 }
+
+                if (appContext != null) {
+                    List<SuggestItem> prefixSuggestItems = com.laki.keyboard.ai.loaders.SQLiteDictionaryHelper.getInstance(appContext).getPrefixSuggestItems(currentWord, 10);
+                    if (prefixSuggestItems != null) {
+                        for (SuggestItem item : prefixSuggestItems) {
+                            double confidence = 0.95 + Math.min(0.3, item.getFrequencyOfSuggestionInDict() / 100000.0);
+                            finalScored.add(new SuggestionScorer.ScoredSuggestion(item.getSuggestion(), confidence, false));
+                        }
+                    }
+                }
+
                 finalScored.add(new SuggestionScorer.ScoredSuggestion(currentWord, 0.5, false));
-                return finalScored;
+                return dedupeAndSortSuggestions(finalScored);
             }
 
             List<SuggestItem> items = new ArrayList<>();
@@ -444,8 +455,8 @@ public class AIEngine extends BaseLakiComponent implements SpellCheckerSession.S
                 if (sug.isEmpty()) continue;
 
                 char sugFirstChar = Character.toLowerCase(sug.charAt(0));
-                // Relaxed filtering: allow if first char matches typed OR is a neighbor
-                if (!allowedFirstChars.contains(sugFirstChar)) continue;
+                // Relaxed filtering: allow if first char matches typed OR is a neighbor OR is a shortcut/phrase
+                if (!allowedFirstChars.contains(sugFirstChar) && !sug.contains(" ") && item.getFrequencyOfSuggestionInDict() < 30000) continue;
 
                 if (!uniqueItems.containsKey(sug) ||
                         uniqueItems.get(sug).getEditDistance() > item.getEditDistance()) {
@@ -609,7 +620,7 @@ public class AIEngine extends BaseLakiComponent implements SpellCheckerSession.S
             String key = s.word.toLowerCase();
             SuggestionScorer.ScoredSuggestion existing = merged.get(key);
             if (existing == null || s.confidence > existing.confidence) {
-                merged.put(key, new SuggestionScorer.ScoredSuggestion(key, s.confidence, s.shouldAutoCorrect));
+                merged.put(key, new SuggestionScorer.ScoredSuggestion(s.word, s.confidence, s.shouldAutoCorrect));
             }
         }
         List<SuggestionScorer.ScoredSuggestion> out = new ArrayList<>(merged.values());

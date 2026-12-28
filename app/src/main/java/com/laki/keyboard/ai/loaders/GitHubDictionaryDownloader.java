@@ -29,8 +29,16 @@ public class GitHubDictionaryDownloader {
     private static final String BASE_URL = "https://raw.githubusercontent.com/Latikeshh/dictionary/main/";
     private static GitHubDictionaryDownloader instance;
 
+    public enum SyncStatus {
+        CHECKING,
+        DOWNLOADING,
+        UP_TO_DATE,
+        UPDATED,
+        ERROR
+    }
+
     public interface OnSyncListener {
-        void onSyncStateChanged(boolean syncing);
+        void onSyncStateChanged(SyncStatus status);
     }
 
     private final List<OnSyncListener> listeners = new CopyOnWriteArrayList<>();
@@ -62,10 +70,10 @@ public class GitHubDictionaryDownloader {
         return isSyncing;
     }
 
-    private void notifySyncState(boolean syncing) {
+    private void notifySyncState(SyncStatus status) {
         for (OnSyncListener l : listeners) {
             try {
-                l.onSyncStateChanged(syncing);
+                l.onSyncStateChanged(status);
             } catch (Exception e) {
                 LakiLogger.e("Error notifying sync listener", e);
             }
@@ -78,26 +86,36 @@ public class GitHubDictionaryDownloader {
     public synchronized void syncManifestAndCoreAsync(Context context) {
         if (context == null || isSyncing) return;
         isSyncing = true;
-        notifySyncState(true);
+        notifySyncState(SyncStatus.CHECKING);
 
         executor.execute(() -> {
             try {
                 LakiLogger.d("Checking GitHub for dictionary.db updates...");
                 String manifestStr = fetchUrlString();
-                String dbFileName = "dictionary.db";
-                String remoteMd5 = "";
-                String downloadUrl = "https://github.com/Latikeshh/dictionary/releases/download/v1.1/dictionary.db";
+                if (manifestStr == null || manifestStr.trim().isEmpty()) {
+                    LakiLogger.d("Could not fetch remote manifest.json, skipping update check.");
+                    notifySyncState(SyncStatus.ERROR);
+                    return;
+                }
 
-                if (manifestStr != null && !manifestStr.isEmpty()) {
-                    try {
-                        JSONObject manifestJson = new JSONObject(manifestStr);
-                        if (manifestJson.has("database")) {
-                            JSONObject dbMeta = manifestJson.getJSONObject("database");
-                            dbFileName = dbMeta.optString("file", "dictionary.db");
-                            remoteMd5 = dbMeta.optString("md5", "");
-                            downloadUrl = dbMeta.optString("download_url", downloadUrl);
-                        }
-                    } catch (Exception ignored) {}
+                incrementManifestDownloadCount(context);
+
+                String remoteVersion = "";
+                String remoteMd5 = "";
+                String downloadUrl = "https://github.com/Latikeshh/dictionary/releases/download/v1.0/dictionary.db";
+                String dbFileName = "dictionary.db";
+
+                try {
+                    JSONObject manifestJson = new JSONObject(manifestStr);
+                    remoteVersion = String.valueOf(manifestJson.opt("version"));
+                    if (manifestJson.has("database")) {
+                        JSONObject dbMeta = manifestJson.getJSONObject("database");
+                        dbFileName = dbMeta.optString("file", "dictionary.db");
+                        remoteMd5 = dbMeta.optString("md5", "");
+                        downloadUrl = dbMeta.optString("download_url", downloadUrl);
+                    }
+                } catch (Exception e) {
+                    LakiLogger.e("Error parsing manifest.json", e);
                 }
 
                 File dictDir = new File(context.getFilesDir(), "dictionaries");
@@ -107,34 +125,74 @@ public class GitHubDictionaryDownloader {
                 }
 
                 File localDb = new File(dictDir, "dictionary.db");
-                if (localDb.exists() && localDb.length() > 0 && !remoteMd5.isEmpty()) {
-                    String localMd5 = calculateMd5(localDb);
-                    if (remoteMd5.equalsIgnoreCase(localMd5)) {
-                        LakiLogger.d("Local dictionary.db is already up to date with GitHub (MD5 match).");
-                        return;
+                File localManifestFile = new File(dictDir, "manifest.json");
+
+                // Compare remote manifest vs local manifest & local file MD5
+                if (localDb.exists() && localDb.length() > 0 && localManifestFile.exists()) {
+                    String localManifestStr = readStringFromFile(localManifestFile);
+                    if (localManifestStr != null && !localManifestStr.trim().isEmpty()) {
+                        try {
+                            JSONObject localJson = new JSONObject(localManifestStr);
+                            String localVersion = String.valueOf(localJson.opt("version"));
+                            String localMd5 = "";
+                            if (localJson.has("database")) {
+                                localMd5 = localJson.getJSONObject("database").optString("md5", "");
+                            }
+
+                            if (!remoteMd5.isEmpty() && remoteMd5.equalsIgnoreCase(localMd5) && remoteVersion.equals(localVersion)) {
+                                LakiLogger.d("Local manifest & MD5 match GitHub (version=" + remoteVersion + ", md5=" + remoteMd5 + "). Skipping 28MB download.");
+                                notifySyncState(SyncStatus.UP_TO_DATE);
+                                return;
+                            }
+                        } catch (Exception ignored) {}
+                    }
+
+                    // Fallback direct file MD5 check
+                    if (!remoteMd5.isEmpty()) {
+                        String computedMd5 = calculateMd5(localDb);
+                        if (remoteMd5.equalsIgnoreCase(computedMd5)) {
+                            saveStringToFile(localManifestFile, manifestStr);
+                            LakiLogger.d("Local dictionary.db MD5 matches remote. Saved manifest.json and skipping download.");
+                            notifySyncState(SyncStatus.UP_TO_DATE);
+                            return;
+                        }
                     }
                 }
 
-                LakiLogger.d("Downloading " + dbFileName + " from " + downloadUrl);
+                LakiLogger.d("Downloading " + dbFileName + " (version=" + remoteVersion + ") from " + downloadUrl);
+                notifySyncState(SyncStatus.DOWNLOADING);
                 File tmpFile = new File(dictDir, "dictionary.db.tmp");
                 boolean downloaded = downloadFile(downloadUrl, tmpFile);
 
                 if (downloaded && tmpFile.exists() && tmpFile.length() > 0) {
                     boolean replaced = SQLiteDictionaryHelper.getInstance(context).replaceDatabaseFile(tmpFile);
-                    LakiLogger.d("Dictionary database updated successfully from GitHub: " + replaced);
+                    if (replaced) {
+                        incrementDictionaryDownloadCount(context);
+                        // Explicitly download and save local manifest.json alongside dictionary.db
+                        boolean manifestDownloaded = downloadManifestFile(localManifestFile);
+                        if (!manifestDownloaded) {
+                            saveStringToFile(localManifestFile, manifestStr);
+                        }
+                        LakiLogger.d("Dictionary database & manifest.json downloaded and updated successfully from GitHub: version=" + remoteVersion);
+                        notifySyncState(SyncStatus.UPDATED);
+                    } else {
+                        LakiLogger.w("Failed to replace database file.");
+                        notifySyncState(SyncStatus.ERROR);
+                    }
                 } else {
                     if (tmpFile.exists()) {
                         boolean deleted = tmpFile.delete();
                         LakiLogger.d("Deleted temp file: " + deleted);
                     }
                     LakiLogger.w("Failed to download valid dictionary.db from GitHub.");
+                    notifySyncState(SyncStatus.ERROR);
                 }
 
             } catch (Exception e) {
                 LakiLogger.e("Error syncing dictionary.db from GitHub", e);
+                notifySyncState(SyncStatus.ERROR);
             } finally {
                 isSyncing = false;
-                notifySyncState(false);
             }
         });
     }
@@ -143,20 +201,43 @@ public class GitHubDictionaryDownloader {
         String urlStr = BASE_URL + "manifest.json";
         HttpURLConnection conn = null;
         try {
-            URL url = new URL(urlStr);
-            conn = (HttpURLConnection) url.openConnection();
-            conn.setConnectTimeout(8000);
-            conn.setReadTimeout(10000);
-            conn.setRequestProperty("User-Agent", "LakiKeyboard-AndroidApp");
+            String currentUrl = urlStr;
+            int redirectCount = 0;
+            while (redirectCount < 5) {
+                URL url = new URL(currentUrl);
+                conn = (HttpURLConnection) url.openConnection();
+                conn.setConnectTimeout(10000);
+                conn.setReadTimeout(15000);
+                conn.setInstanceFollowRedirects(true);
+                conn.setRequestProperty("User-Agent", "LakiKeyboard-AndroidApp");
 
-            if (conn.getResponseCode() == HttpURLConnection.HTTP_OK) {
-                try (BufferedReader br = new BufferedReader(new InputStreamReader(conn.getInputStream()))) {
-                    StringBuilder sb = new StringBuilder();
-                    String line;
-                    while ((line = br.readLine()) != null) {
-                        sb.append(line);
+                int responseCode = conn.getResponseCode();
+                if (responseCode == HttpURLConnection.HTTP_MOVED_PERM ||
+                    responseCode == HttpURLConnection.HTTP_MOVED_TEMP ||
+                    responseCode == HttpURLConnection.HTTP_SEE_OTHER ||
+                    responseCode == 307 || responseCode == 308) {
+
+                    String newUrl = conn.getHeaderField("Location");
+                    if (newUrl != null && !newUrl.trim().isEmpty()) {
+                        currentUrl = newUrl.trim();
+                        redirectCount++;
+                        conn.disconnect();
+                        continue;
                     }
-                    return sb.toString();
+                }
+
+                if (responseCode == HttpURLConnection.HTTP_OK) {
+                    try (BufferedReader br = new BufferedReader(new InputStreamReader(conn.getInputStream()))) {
+                        StringBuilder sb = new StringBuilder();
+                        String line;
+                        while ((line = br.readLine()) != null) {
+                            sb.append(line);
+                        }
+                        return sb.toString();
+                    }
+                } else {
+                    LakiLogger.w("HTTP response code for fetchUrl: " + responseCode);
+                    return null;
                 }
             }
         } catch (Exception e) {
@@ -169,22 +250,46 @@ public class GitHubDictionaryDownloader {
 
     private boolean downloadFile(String fullUrl, File targetFile) {
         HttpURLConnection conn = null;
-        try (FileOutputStream out = new FileOutputStream(targetFile)) {
-            URL url = new URL(fullUrl);
-            conn = (HttpURLConnection) url.openConnection();
-            conn.setConnectTimeout(10000);
-            conn.setReadTimeout(30000);
-            conn.setRequestProperty("User-Agent", "LakiKeyboard-AndroidApp");
+        try {
+            String currentUrl = fullUrl;
+            int redirectCount = 0;
+            while (redirectCount < 5) {
+                URL url = new URL(currentUrl);
+                conn = (HttpURLConnection) url.openConnection();
+                conn.setConnectTimeout(15000);
+                conn.setReadTimeout(45000);
+                conn.setInstanceFollowRedirects(true);
+                conn.setRequestProperty("User-Agent", "LakiKeyboard-AndroidApp");
 
-            if (conn.getResponseCode() == HttpURLConnection.HTTP_OK) {
-                try (InputStream in = conn.getInputStream()) {
-                    byte[] buffer = new byte[16384];
-                    int read;
-                    while ((read = in.read(buffer)) != -1) {
-                        out.write(buffer, 0, read);
+                int responseCode = conn.getResponseCode();
+                if (responseCode == HttpURLConnection.HTTP_MOVED_PERM ||
+                    responseCode == HttpURLConnection.HTTP_MOVED_TEMP ||
+                    responseCode == HttpURLConnection.HTTP_SEE_OTHER ||
+                    responseCode == 307 || responseCode == 308) {
+
+                    String newUrl = conn.getHeaderField("Location");
+                    if (newUrl != null && !newUrl.trim().isEmpty()) {
+                        currentUrl = newUrl.trim();
+                        redirectCount++;
+                        conn.disconnect();
+                        continue;
                     }
-                    out.flush();
-                    return true;
+                }
+
+                if (responseCode == HttpURLConnection.HTTP_OK) {
+                    try (InputStream in = conn.getInputStream();
+                         FileOutputStream out = new FileOutputStream(targetFile)) {
+                        byte[] buffer = new byte[16384];
+                        int read;
+                        while ((read = in.read(buffer)) != -1) {
+                            out.write(buffer, 0, read);
+                        }
+                        out.flush();
+                        return true;
+                    }
+                } else {
+                    LakiLogger.w("HTTP response code for downloadFile: " + responseCode);
+                    return false;
                 }
             }
         } catch (Exception e) {
@@ -212,5 +317,87 @@ public class GitHubDictionaryDownloader {
         } catch (Exception e) {
             return "";
         }
+    }
+
+    public boolean downloadManifestFile(File localManifestFile) {
+        if (localManifestFile == null) return false;
+        String manifestUrl = BASE_URL + "manifest.json";
+        File tmpManifest = new File(localManifestFile.getParentFile(), "manifest.json.tmp");
+        boolean downloaded = downloadFile(manifestUrl, tmpManifest);
+        if (downloaded && tmpManifest.exists() && tmpManifest.length() > 0) {
+            if (localManifestFile.exists()) {
+                boolean deleted = localManifestFile.delete();
+                LakiLogger.d("Deleted old local manifest file: " + deleted);
+            }
+            boolean renamed = tmpManifest.renameTo(localManifestFile);
+            if (!renamed) {
+                try (InputStream in = new FileInputStream(tmpManifest);
+                     FileOutputStream out = new FileOutputStream(localManifestFile)) {
+                    byte[] buffer = new byte[8192];
+                    int read;
+                    while ((read = in.read(buffer)) != -1) {
+                        out.write(buffer, 0, read);
+                    }
+                    out.flush();
+                    renamed = true;
+                    boolean deletedTmp = tmpManifest.delete();
+                    LakiLogger.d("Deleted tmp manifest file: " + deletedTmp);
+                } catch (Exception e) {
+                    LakiLogger.e("Error copying tmp manifest to local manifest", e);
+                }
+            }
+            return renamed;
+        }
+        return false;
+    }
+
+    private String readStringFromFile(File file) {
+        if (file == null || !file.exists() || file.length() == 0) return null;
+        try (BufferedReader reader = new BufferedReader(new InputStreamReader(new FileInputStream(file)))) {
+            StringBuilder sb = new StringBuilder();
+            String line;
+            while ((line = reader.readLine()) != null) {
+                sb.append(line);
+            }
+            return sb.toString();
+        } catch (Exception e) {
+            LakiLogger.e("Error reading file: " + file.getAbsolutePath(), e);
+            return null;
+        }
+    }
+
+    private void saveStringToFile(File file, String content) {
+        if (file == null || content == null) return;
+        try (FileOutputStream out = new FileOutputStream(file)) {
+            out.write(content.getBytes());
+            out.flush();
+        } catch (Exception e) {
+            LakiLogger.e("Error saving file: " + file.getAbsolutePath(), e);
+        }
+    }
+
+    private static final String PREF_DICT_DOWNLOAD_COUNT = "dict_db_download_count";
+    private static final String PREF_MANIFEST_DOWNLOAD_COUNT = "manifest_download_count";
+
+    public int getDictionaryDownloadCount(Context context) {
+        if (context == null) return 0;
+        return com.laki.keyboard.managers.OverallShared.getInstance(context).getInt(PREF_DICT_DOWNLOAD_COUNT, 0);
+    }
+
+    public int getManifestDownloadCount(Context context) {
+        if (context == null) return 0;
+        return com.laki.keyboard.managers.OverallShared.getInstance(context).getInt(PREF_MANIFEST_DOWNLOAD_COUNT, 0);
+    }
+
+    private void incrementManifestDownloadCount(Context context) {
+        if (context == null) return;
+        int current = getManifestDownloadCount(context);
+        com.laki.keyboard.managers.OverallShared.getInstance(context).putInt(PREF_MANIFEST_DOWNLOAD_COUNT, current + 1);
+    }
+
+    private void incrementDictionaryDownloadCount(Context context) {
+        if (context == null) return;
+        int current = getDictionaryDownloadCount(context);
+        com.laki.keyboard.managers.OverallShared.getInstance(context).putInt(PREF_DICT_DOWNLOAD_COUNT, current + 1);
     }
 }

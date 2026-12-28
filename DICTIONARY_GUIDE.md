@@ -1,49 +1,49 @@
 # How to Use the GitHub Dictionary Dataset (`latikeshh/dictionary`)
 
-This beginner-friendly guide explains step-by-step how to use the **`latikeshh/dictionary`** dataset in two types of Android applications:
-1. **A Standard Dictionary / Search App**
-2. **An Android Keyboard (IME) App for Word Suggestions & Auto-Complete**
+This guide explains step-by-step how to integrate and use the **`latikeshh/dictionary`** dataset repository in Android applications:
+1. **Standard Android Dictionary / Search Applications**
+2. **Android Keyboard (IME) Applications** using SQLite Database (`dictionary.db`), Async GitHub Sync, and Sub-Millisecond (< 1ms) In-Memory Caching.
 
 ---
 
 ## 1. Understanding the Dataset Structure
 
-The repository is hosted at: `https://github.com/Latikeshh/dictionary`
+The remote repository is hosted at: **[https://github.com/Latikeshh/dictionary](https://github.com/Latikeshh/dictionary)**
 
-Raw files can be fetched directly via GitHub CDN:
-- **Top Core Words (`en/core_top10k.json`)**: Contains the 10,000 most common English words. Use this for quick initial app startup.
-- **Letter Partition Files (`en/a.json` to `en/z.json`)**: Contains over 383,000 English words split by their starting letter.
-- **Hinglish Files (`hinglish/`)**: Contains Hinglish words, transliterated Devanagari script, and emoji tags.
+Raw files and releases can be fetched directly via GitHub:
+- **Manifest File (`manifest.json`)**: Contains versioning, file sizes, MD5 hashes, and download links for `dictionary.db`.
+- **Pre-Built SQLite Database (`dictionary.db`)**: Indexed database containing 380k+ English words, 53k+ Hinglish entries, 22k+ names, and 2.8k+ text shortcuts.
+- **JSON Letter Partition Files (`en/a.json` to `en/z.json`)**: Raw partitioned dictionary files.
+- **Top Core Words (`en/core_top10k.json`)**: Top 10,000 common words.
 
-### JSON Data Format
-Each JSON file has the following format:
-```json
-{
-  "version": 1.1,
-  "count": 10000,
-  "words": {
-    "you": 10000,
-    "i": 9964,
-    "notification": 3873,
-    "apple": 6520
-  }
-}
+### SQLite Database Schema (`dictionary.db`)
+
+The SQLite database table is structured as follows:
+```sql
+CREATE TABLE dictionary (
+    word TEXT PRIMARY KEY,
+    frequency INTEGER,
+    lang TEXT,
+    first_char TEXT
+);
 ```
-- **Key**: The word string (e.g., `"notification"`).
-- **Value**: The frequency score (higher numbers mean the word is used more frequently).
+
+- **`word`**: The vocabulary word or shortcut string (e.g. `"notification"` or `"brb:Be right back!"`).
+- **`frequency`**: Usage weighting integer score (higher = higher priority).
+- **`lang`**: Language category (`"en"`, `"hinglish"`, `"names"`, `"shortcuts"`).
+- **`first_char`**: First character index for fast prefix lookups (`"a"` to `"z"`).
 
 ---
 
-## Part 1: Using the Dictionary in a Standard Android App
+## Part 1: Using the Dictionary in a Standard Android Search App
 
-### Step 1: Add Internet Permission
-In your `app/src/main/AndroidManifest.xml`, add the network permission:
+### Step 1: Add Permissions
+In `app/src/main/AndroidManifest.xml`:
 ```xml
 <uses-permission android:name="android.permission.INTERNET" />
 ```
 
-### Step 2: Create a Data Model (`WordItem.java`)
-Create a Java class to represent each word and its frequency:
+### Step 2: Create Data Model (`WordItem.java`)
 ```java
 public class WordItem {
     private final String word;
@@ -54,19 +54,12 @@ public class WordItem {
         this.frequency = frequency;
     }
 
-    public String getWord() {
-        return word;
-    }
-
-    public int getFrequency() {
-        return frequency;
-    }
+    public String getWord() { return word; }
+    public int getFrequency() { return frequency; }
 }
 ```
 
 ### Step 3: Fetch Data & Sort by Frequency (`DictionaryRepository.java`)
-Fetch the JSON file in a background thread, sort the words descending by frequency, and return them to the UI thread:
-
 ```java
 import android.os.Handler;
 import android.os.Looper;
@@ -93,7 +86,6 @@ public class DictionaryRepository {
     public void searchWord(String query, Callback callback) {
         Executors.newSingleThreadExecutor().execute(() -> {
             try {
-                // If query is empty, load core top 10k words
                 String fileName = (query == null || query.isEmpty()) ? 
                     "core_top10k.json" : (query.toLowerCase().charAt(0) + ".json");
                 
@@ -123,10 +115,7 @@ public class DictionaryRepository {
                     }
                 }
 
-                // Sort by frequency descending (highest frequency first)
                 wordList.sort((a, b) -> Integer.compare(b.getFrequency(), a.getFrequency()));
-
-                // Return result to main UI thread
                 new Handler(Looper.getMainLooper()).post(() -> callback.onSuccess(wordList));
 
             } catch (Exception e) {
@@ -139,161 +128,92 @@ public class DictionaryRepository {
 
 ---
 
-## Part 2: Using the Dictionary in an Android Keyboard (IME) App
+## Part 2: High-Performance Integration for Android Keyboard (IME) Apps
 
-Keyboard applications (Input Method Editors) need instant, zero-latency word predictions while the user is typing.
+Keyboards require sub-millisecond (< 1ms) zero-latency word predictions during typing.
 
-### Step 1: Create an `InputMethodService`
-In Android, custom keyboards extend `InputMethodService`.
+### ⚡ 1. Sub-Millisecond (< 1ms) In-Memory RAM Caching (`SQLiteDictionaryHelper.java`)
 
-`MyKeyboardService.java`:
-```java
-package laki.dictionary;
-
-import android.inputmethodservice.InputMethodService;
-import android.view.View;
-import android.widget.LinearLayout;
-import android.widget.TextView;
-import java.util.List;
-
-public class MyKeyboardService extends InputMethodService {
-
-    private LinearLayout candidateBar;
-    private KeyboardDictionaryManager dictionaryManager;
-    private StringBuilder currentTypedWord = new StringBuilder();
-
-    @Override
-    public void onCreate() {
-        super.onCreate();
-        dictionaryManager = new KeyboardDictionaryManager(getApplicationContext());
-        dictionaryManager.loadDictionary(); // Preload dictionary into memory
-    }
-
-    @Override
-    public View onCreateCandidatesView() {
-        // Bar displayed above the keyboard keys for auto-complete suggestions
-        candidateBar = new LinearLayout(this);
-        candidateBar.setOrientation(LinearLayout.HORIZONTAL);
-        return candidateBar;
-    }
-
-    @Override
-    public void onKey(int primaryCode, int[] keyCodes) {
-        if (primaryCode == 32 || primaryCode == 10) { // Space or Enter
-            currentTypedWord.setLength(0);
-            updateSuggestions("");
-        } else if (primaryCode == -5) { // Backspace
-            if (currentTypedWord.length() > 0) {
-                currentTypedWord.deleteCharAt(currentTypedWord.length() - 1);
-                updateSuggestions(currentTypedWord.toString());
-            }
-        } else {
-            char code = (char) primaryCode;
-            currentTypedWord.append(code);
-            updateSuggestions(currentTypedWord.toString());
-        }
-    }
-
-    private void updateSuggestions(String prefix) {
-        if (candidateBar == null) return;
-        candidateBar.removeAllViews();
-
-        if (prefix.isEmpty()) return;
-
-        // Get top 3 predictions sorted by frequency
-        List<String> suggestions = dictionaryManager.getSuggestions(prefix, 3);
-
-        for (String suggestion : suggestions) {
-            TextView tv = new TextView(this);
-            tv.setText(suggestion);
-            tv.setPadding(24, 16, 24, 16);
-            tv.setTextSize(18);
-            tv.setOnClickListener(v -> {
-                // Commit word into text field when tapped
-                getCurrentInputConnection().commitText(suggestion + " ", 1);
-                currentTypedWord.setLength(0);
-                candidateBar.removeAllViews();
-            });
-            candidateBar.addView(tv);
-        }
-    }
-}
-```
-
-### Step 2: In-Memory Dictionary Manager for Keyboard (`KeyboardDictionaryManager.java`)
-Keyboards cannot fetch network requests during keystrokes because predictions must be rendered in **under 5 milliseconds**.
-
-Pre-load the dictionary into memory (or local SQLite database):
+To avoid UI jank, pre-load shortcuts and word frequency indices into a thread-safe `ConcurrentHashMap` in RAM:
 
 ```java
-package laki.dictionary;
+public class SQLiteDictionaryHelper extends SQLiteOpenHelper {
 
-import android.content.Context;
-import org.json.JSONObject;
-import java.io.InputStream;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+    private static final String DB_NAME = "dictionary.db";
+    private final Map<String, String> shortcutRAMCache = new ConcurrentHashMap<>();
+    private volatile boolean cacheLoaded = false;
 
-public class KeyboardDictionaryManager {
-
-    private final Map<String, Integer> dictionaryMap = new HashMap<>();
-
-    public KeyboardDictionaryManager(Context context) {
-        // Can bundle core_top10k.json inside app's assets/ folder for offline use
-    }
-
-    public void loadDictionaryFromJson(String jsonString) {
-        try {
-            JSONObject root = new JSONObject(jsonString);
-            JSONObject wordsObj = root.getJSONObject("words");
-            for (var it = wordsObj.keys(); it.hasNext(); ) {
-                String word = it.next();
-                int freq = wordsObj.getInt(word);
-                dictionaryMap.put(word.toLowerCase(), freq);
+    private synchronized void ensureShortcutCacheLoaded() {
+        if (cacheLoaded) return;
+        try (SQLiteDatabase db = getReadableDatabase();
+             Cursor cursor = db.rawQuery("SELECT word FROM dictionary WHERE lang = 'shortcuts'", null)) {
+            while (cursor.moveToNext()) {
+                String val = cursor.getString(0);
+                if (val != null && val.contains(":")) {
+                    int idx = val.indexOf(":");
+                    String key = val.substring(0, idx).toLowerCase().trim();
+                    String exp = val.substring(idx + 1).trim();
+                    shortcutRAMCache.put(key, exp);
+                }
             }
+            cacheLoaded = true;
         } catch (Exception e) {
-            e.printStackTrace;
+            e.printStackTrace();
         }
     }
 
-    /**
-     * Finds words starting with typed prefix and returns top N highest frequency words
-     */
-    public List<String> getSuggestions(String prefix, int maxCount) {
-        String lowerPrefix = prefix.toLowerCase();
-        List<WordItem> matches = new ArrayList<>();
-
-        for (Map.Entry<String, Integer> entry : dictionaryMap.entrySet()) {
-            if (entry.getKey().startsWith(lowerPrefix)) {
-                matches.add(new WordItem(entry.getKey(), entry.getValue()));
-            }
-        }
-
-        // Sort suggestions by frequency descending
-        matches.sort((a, b) -> Integer.compare(b.getFrequency(), a.getFrequency()));
-
-        List<String> result = new ArrayList<>();
-        for (int i = 0; i < Math.min(maxCount, matches.size()); i++) {
-            result.add(matches.get(i).getWord());
-        }
-        return result;
+    public String getShortcutExpansion(String shortcut) {
+        if (shortcut == null || shortcut.trim().isEmpty()) return null;
+        ensureShortcutCacheLoaded();
+        return shortcutRAMCache.get(shortcut.toLowerCase().trim()); // 0.005ms RAM lookup
     }
 }
 ```
 
 ---
 
-## 3. Best Practices & Key Takeaways
+### 🔄 2. Background Remote Sync Engine (`GitHubDictionaryDownloader.java`)
 
-1. **Partition Handling**:
-   - `core_top10k.json` is best for instant app startup and offline keyboard bundling.
-   - `en/a.json` through `en/z.json` contain rare or long words like `"notification"`.
+Check for updated versions of `dictionary.db` on app launch or via settings without blocking the user:
 
-2. **Sorting Rule**:
-   - Always sort words using `b.getFrequency() - a.getFrequency()` so the most commonly used words appear at the top.
+```java
+public class GitHubDictionaryDownloader {
 
-3. **Performance for Keyboards**:
-   - Keyboards must work offline. Bundle `core_top10k.json` inside `app/src/main/assets/` or store the dataset in a local SQLite database (`dictionary.db`).
-   - Use prefix matching (`startsWith(prefix)`) for real-time typing suggestions.
+    private static final String MANIFEST_URL = "https://raw.githubusercontent.com/Latikeshh/dictionary/main/manifest.json";
+
+    public void syncManifestAndCoreAsync(Context context) {
+        Executors.newSingleThreadExecutor().execute(() -> {
+            try {
+                // 1. Download manifest.json
+                String manifestJsonStr = fetchUrlString(MANIFEST_URL);
+                JSONObject manifest = new JSONObject(manifestJsonStr);
+                String remoteUrl = manifest.getJSONObject("database").getString("download_url");
+
+                // 2. Download dictionary.db to temporary file
+                File tempFile = new File(context.getCacheDir(), "dictionary_temp.db");
+                downloadFile(remoteUrl, tempFile);
+
+                // 3. Atomically replace active database file
+                SQLiteDictionaryHelper.getInstance(context).replaceDatabaseFile(tempFile);
+
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
+        });
+    }
+}
+```
+
+---
+
+## 3. Best Practices Summary
+
+1. **Zero UI Thread Database I/O**:
+   - Run candidate scoring, shortcut lookups, and improvement adapters on background worker threads (`executorService`).
+   - Post only the final pre-computed `List<String>` result to `MainHandler` for instant view rendering.
+
+2. **In-Memory Caching for Microsecond Response Times**:
+   - Store popular shortcuts and letter prefix indices in a `ConcurrentHashMap` RAM cache to achieve **< 1ms** response time on every keystroke.
+
+3. **Shortcut Priority Hoisting**:
+   - Place exact shortcut expansions (`brb` ➔ `Be right back!`, `idc` ➔ `I don't care`) at position #1 (index 0) of the candidate bar.

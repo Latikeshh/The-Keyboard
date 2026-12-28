@@ -8,6 +8,7 @@ import android.database.sqlite.SQLiteOpenHelper;
 import com.laki.keyboard.utils.helpers.LakiLogger;
 
 import java.io.File;
+import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -79,6 +80,7 @@ public class SQLiteDictionaryHelper extends SQLiteOpenHelper {
             openDatabaseInstance();
             if (readableDbInstance != null && readableDbInstance.isOpen()) {
                 LakiLogger.d("SQLite Dictionary database ready. Size=" + dbFile.length());
+                ensureDbShortcutCacheLoaded();
             }
         } catch (Exception e) {
             LakiLogger.e("Failed to initialize SQLite Dictionary DB", e);
@@ -88,12 +90,41 @@ public class SQLiteDictionaryHelper extends SQLiteOpenHelper {
     private synchronized void openDatabaseInstance() {
         try {
             if (readableDbInstance == null || !readableDbInstance.isOpen()) {
+                if (!dbFile.exists() || dbFile.length() == 0) {
+                    copyDatabaseFromAssets();
+                }
                 if (dbFile.exists() && dbFile.length() > 0) {
                     readableDbInstance = SQLiteDatabase.openDatabase(dbFile.getAbsolutePath(), null, SQLiteDatabase.OPEN_READONLY);
                 }
             }
         } catch (Exception e) {
             LakiLogger.e("Failed to open readable SQLite database instance", e);
+        }
+    }
+
+    private void copyDatabaseFromAssets() {
+        try {
+            String assetName = "dictionary.db";
+            boolean assetExists = false;
+            try (InputStream testStream = appContext.getAssets().open(assetName)) {
+                assetExists = true;
+            } catch (Exception ignored) {}
+
+            if (assetExists) {
+                LakiLogger.d("Copying initial dictionary.db from assets to " + dbFile.getAbsolutePath());
+                try (InputStream in = appContext.getAssets().open(assetName);
+                     OutputStream out = new FileOutputStream(dbFile)) {
+                    byte[] buffer = new byte[16384];
+                    int read;
+                    while ((read = in.read(buffer)) != -1) {
+                        out.write(buffer, 0, read);
+                    }
+                    out.flush();
+                    LakiLogger.d("Successfully copied dictionary.db from assets. Size=" + dbFile.length());
+                }
+            }
+        } catch (Exception e) {
+            LakiLogger.e("Failed to copy dictionary.db from assets", e);
         }
     }
 
@@ -167,12 +198,27 @@ public class SQLiteDictionaryHelper extends SQLiteOpenHelper {
         String firstChar = String.valueOf(cleanPrefix.charAt(0));
 
         try (Cursor cursor = readableDbInstance.rawQuery(
-                "SELECT word FROM dictionary WHERE first_char = ? AND word LIKE ? ORDER BY (CASE WHEN lang = 'shortcuts' THEN frequency + 30000 ELSE frequency END) DESC LIMIT ?",
+                "SELECT word, lang, expansion FROM dictionary WHERE first_char = ? AND word LIKE ? ORDER BY (CASE WHEN lang = 'shortcuts' THEN frequency + 30000 ELSE frequency END) DESC LIMIT ?",
                 new String[]{firstChar, cleanPrefix + "%", String.valueOf(limit)})) {
 
             int wordIdx = cursor.getColumnIndex("word");
+            int langIdx = cursor.getColumnIndex("lang");
+            int expIdx = cursor.getColumnIndex("expansion");
+
             while (cursor.moveToNext()) {
-                suggestions.add(cursor.getString(wordIdx));
+                String word = cursor.getString(wordIdx);
+                String lang = (langIdx != -1) ? cursor.getString(langIdx) : null;
+                String expansion = (expIdx != -1) ? cursor.getString(expIdx) : null;
+
+                String displayWord = word;
+                if ("shortcuts".equalsIgnoreCase(lang)) {
+                    if (expansion != null && !expansion.trim().isEmpty()) {
+                        displayWord = expansion.trim();
+                    } else if (word != null && word.contains(":")) {
+                        displayWord = word.substring(word.indexOf(":") + 1).trim();
+                    }
+                }
+                suggestions.add(displayWord);
             }
         } catch (Exception e) {
             LakiLogger.e("Error executing prefix query for: " + cleanPrefix, e);
@@ -197,22 +243,30 @@ public class SQLiteDictionaryHelper extends SQLiteOpenHelper {
         String firstChar = String.valueOf(cleanPrefix.charAt(0));
 
         try (Cursor cursor = readableDbInstance.rawQuery(
-                "SELECT word, frequency, lang FROM dictionary WHERE first_char = ? AND word LIKE ? ORDER BY (CASE WHEN lang = 'shortcuts' THEN frequency + 30000 ELSE frequency END) DESC LIMIT ?",
+                "SELECT word, frequency, lang, expansion FROM dictionary WHERE first_char = ? AND word LIKE ? ORDER BY (CASE WHEN lang = 'shortcuts' THEN frequency + 30000 ELSE frequency END) DESC LIMIT ?",
                 new String[]{firstChar, cleanPrefix + "%", String.valueOf(limit)})) {
 
             int wordIdx = cursor.getColumnIndex("word");
             int freqIdx = cursor.getColumnIndex("frequency");
             int langIdx = cursor.getColumnIndex("lang");
+            int expIdx = cursor.getColumnIndex("expansion");
 
             while (cursor.moveToNext()) {
                 String word = cursor.getString(wordIdx);
                 int freq = cursor.getInt(freqIdx);
                 String lang = cursor.getString(langIdx);
+                String expansion = (expIdx != -1) ? cursor.getString(expIdx) : null;
 
+                String displayWord = word;
                 if ("shortcuts".equalsIgnoreCase(lang)) {
                     freq += 30000;
+                    if (expansion != null && !expansion.trim().isEmpty()) {
+                        displayWord = expansion.trim();
+                    } else if (word != null && word.contains(":")) {
+                        displayWord = word.substring(word.indexOf(":") + 1).trim();
+                    }
                 }
-                items.add(new com.laki.keyboard.ai.spellcheck.apis.SuggestItem(word, 0, Math.max(1, freq)));
+                items.add(new com.laki.keyboard.ai.spellcheck.apis.SuggestItem(displayWord, 0, Math.max(1, freq)));
             }
         } catch (Exception e) {
             LakiLogger.e("Error executing prefix query for: " + cleanPrefix, e);
@@ -223,31 +277,39 @@ public class SQLiteDictionaryHelper extends SQLiteOpenHelper {
 
     private synchronized void ensureDbShortcutCacheLoaded() {
         if (dbShortcutCacheLoaded) return;
-        ensureDatabaseReadyInternal();
+        openDatabaseInstance();
         if (!dbFile.exists() || readableDbInstance == null || !readableDbInstance.isOpen()) {
             return;
         }
-        try (Cursor cursor = readableDbInstance.rawQuery(
-                "SELECT word FROM dictionary WHERE lang = 'shortcuts' OR word LIKE '%:%'", null)) {
-            while (cursor.moveToNext()) {
-                String val = cursor.getString(0);
-                if (val != null) {
-                    if (val.contains(":")) {
-                        int idx = val.indexOf(":");
-                        String key = val.substring(0, idx).toLowerCase().trim();
-                        String exp = val.substring(idx + 1).trim();
+        try {
+            try (Cursor cursor = readableDbInstance.rawQuery(
+                    "SELECT word, expansion FROM dictionary WHERE lang = 'shortcuts' OR expansion IS NOT NULL OR word LIKE '%:%'", null)) {
+                int wordIdx = cursor.getColumnIndex("word");
+                int expIdx = cursor.getColumnIndex("expansion");
+                while (cursor.moveToNext()) {
+                    String word = cursor.getString(wordIdx);
+                    String expansion = (expIdx != -1) ? cursor.getString(expIdx) : null;
+                    if (expansion != null && !expansion.trim().isEmpty()) {
+                        String key = word.toLowerCase().trim();
+                        dbShortcutCache.put(key, expansion.trim());
+                    } else if (word != null && word.contains(":")) {
+                        int idx = word.indexOf(":");
+                        String key = word.substring(0, idx).toLowerCase().trim();
+                        String exp = word.substring(idx + 1).trim();
                         if (!key.isEmpty() && !exp.isEmpty()) {
                             dbShortcutCache.put(key, exp);
                         }
-                    } else {
-                        String key = val.toLowerCase().trim();
-                        if (!key.isEmpty()) {
-                            dbShortcutCache.put(key, val.trim());
+                    } else if (word != null) {
+                        String key = word.toLowerCase().trim();
+                        String exp = word.trim();
+                        if (!key.isEmpty() && !key.equalsIgnoreCase(exp)) {
+                            dbShortcutCache.put(key, exp);
                         }
                     }
                 }
             }
             dbShortcutCacheLoaded = true;
+            LakiLogger.d("Preloaded DB shortcut cache size=" + dbShortcutCache.size() + ", keys=" + dbShortcutCache.keySet());
         } catch (Exception e) {
             LakiLogger.e("Error preloading db shortcut cache", e);
         }
@@ -262,26 +324,59 @@ public class SQLiteDictionaryHelper extends SQLiteOpenHelper {
         ensureDbShortcutCacheLoaded();
         String clean = shortcut.trim().toLowerCase();
         if (dbShortcutCache.containsKey(clean)) {
-            return dbShortcutCache.get(clean);
+            String cachedExp = dbShortcutCache.get(clean);
+            if (cachedExp != null && !cachedExp.equalsIgnoreCase(clean)) {
+                LakiLogger.d("getShortcutExpansion cache HIT for '" + clean + "': " + cachedExp);
+                return cachedExp;
+            }
         }
 
         // Fallback disk lookup if cache missed
         ensureDatabaseReadyInternal();
         if (!dbFile.exists() || readableDbInstance == null || !readableDbInstance.isOpen()) {
+            LakiLogger.d("getShortcutExpansion DB not ready for '" + clean + "'");
             return null;
         }
+
+        // 1. Try expansion column query (v1.1 schema)
+        try {
+            if (readableDbInstance != null && readableDbInstance.isOpen()) {
+                try (Cursor cursor = readableDbInstance.rawQuery(
+                        "SELECT expansion FROM dictionary WHERE lang = 'shortcuts' AND word = ? AND expansion IS NOT NULL LIMIT 1",
+                        new String[]{clean})) {
+                    if (cursor.moveToFirst()) {
+                        String exp = cursor.getString(0);
+                        if (exp != null && !exp.trim().isEmpty() && !exp.equalsIgnoreCase(clean)) {
+                            dbShortcutCache.put(clean, exp.trim());
+                            LakiLogger.d("getShortcutExpansion disk HIT (expansion col) for '" + clean + "': " + exp);
+                            return exp.trim();
+                        }
+                    }
+                }
+            }
+        } catch (Exception e) {
+            LakiLogger.e("Error getting expansion for shortcut: " + clean, e);
+        }
+
         String firstChar = String.valueOf(clean.charAt(0));
 
-        // 1. Try colon format (e.g., word = "brb:Be right back!")
-        try (Cursor cursor = readableDbInstance.rawQuery(
-                "SELECT word FROM dictionary WHERE (lang = 'shortcuts' OR first_char = ?) AND word LIKE ? LIMIT 1",
-                new String[]{firstChar, clean + ":%"})) {
-            if (cursor.moveToFirst()) {
-                String val = cursor.getString(0);
-                if (val != null && val.contains(":")) {
-                    String exp = val.substring(val.indexOf(":") + 1).trim();
-                    dbShortcutCache.put(clean, exp);
-                    return exp;
+        // 2. Try colon format (e.g., word = "brb:Be right back!")
+        try {
+            if (readableDbInstance != null && readableDbInstance.isOpen()) {
+                try (Cursor cursor = readableDbInstance.rawQuery(
+                        "SELECT word FROM dictionary WHERE (lang = 'shortcuts' OR first_char = ?) AND word LIKE ? LIMIT 1",
+                        new String[]{firstChar, clean + ":%"})) {
+                    if (cursor.moveToFirst()) {
+                        String val = cursor.getString(0);
+                        if (val != null && val.contains(":")) {
+                            String exp = val.substring(val.indexOf(":") + 1).trim();
+                            if (!exp.equalsIgnoreCase(clean)) {
+                                dbShortcutCache.put(clean, exp);
+                                LakiLogger.d("getShortcutExpansion disk HIT (colon) for '" + clean + "': " + exp);
+                                return exp;
+                            }
+                        }
+                    }
                 }
             }
         } catch (Exception e) {
@@ -289,21 +384,29 @@ public class SQLiteDictionaryHelper extends SQLiteOpenHelper {
         }
 
         // 2. Try direct match in lang = 'shortcuts'
-        try (Cursor cursor = readableDbInstance.rawQuery(
-                "SELECT word FROM dictionary WHERE lang = 'shortcuts' AND (word = ? OR word LIKE ?) LIMIT 1",
-                new String[]{clean, clean + " %"})) {
-            if (cursor.moveToFirst()) {
-                String val = cursor.getString(0);
-                if (val != null && !val.trim().isEmpty()) {
-                    String exp = val.trim();
-                    dbShortcutCache.put(clean, exp);
-                    return exp;
+        try {
+            if (readableDbInstance != null && readableDbInstance.isOpen()) {
+                try (Cursor cursor = readableDbInstance.rawQuery(
+                        "SELECT word FROM dictionary WHERE lang = 'shortcuts' AND (word = ? OR word LIKE ?) LIMIT 1",
+                        new String[]{clean, clean + " %"})) {
+                    if (cursor.moveToFirst()) {
+                        String val = cursor.getString(0);
+                        if (val != null && !val.trim().isEmpty()) {
+                            String exp = val.trim();
+                            if (!exp.equalsIgnoreCase(clean)) {
+                                dbShortcutCache.put(clean, exp);
+                                LakiLogger.d("getShortcutExpansion disk HIT (direct) for '" + clean + "': " + exp);
+                                return exp;
+                            }
+                        }
+                    }
                 }
             }
         } catch (Exception e) {
             LakiLogger.e("Error getting direct shortcut expansion for: " + clean, e);
         }
 
+        LakiLogger.d("getShortcutExpansion MISSED for '" + clean + "'");
         return null;
     }
 
@@ -319,7 +422,7 @@ public class SQLiteDictionaryHelper extends SQLiteOpenHelper {
         for (Map.Entry<String, String> entry : dbShortcutCache.entrySet()) {
             if (entry.getKey().startsWith(clean)) {
                 String exp = entry.getValue();
-                if (exp != null && !exp.isEmpty() && !results.contains(exp)) {
+                if (exp != null && !exp.isEmpty() && !exp.equalsIgnoreCase(clean) && !results.contains(exp)) {
                     results.add(exp);
                     if (results.size() >= limit) break;
                 }
@@ -350,8 +453,18 @@ public class SQLiteDictionaryHelper extends SQLiteOpenHelper {
             }
 
             boolean success = newDbFile.renameTo(dbFile);
+            if (!success) {
+                LakiLogger.w("renameTo failed, performing fallback byte-stream copy...");
+                success = copyFileStream(newDbFile, dbFile);
+                if (success) {
+                    boolean deleted = newDbFile.delete();
+                    LakiLogger.d("Deleted temp file after stream copy: " + deleted);
+                }
+            }
+
             if (success) {
                 openDatabaseInstance();
+                ensureDbShortcutCacheLoaded();
                 LakiLogger.d("Replaced dictionary.db with new version from GitHub download.");
                 try {
                     com.laki.keyboard.ai.engine.AIEngine.getInstance().resetLoadedPrefixes();
@@ -362,6 +475,22 @@ public class SQLiteDictionaryHelper extends SQLiteOpenHelper {
             return success;
         } catch (Exception e) {
             LakiLogger.e("Failed to replace SQLite database file", e);
+            return false;
+        }
+    }
+
+    private boolean copyFileStream(File src, File dst) {
+        try (InputStream in = new FileInputStream(src);
+             OutputStream out = new FileOutputStream(dst)) {
+            byte[] buffer = new byte[16384];
+            int read;
+            while ((read = in.read(buffer)) != -1) {
+                out.write(buffer, 0, read);
+            }
+            out.flush();
+            return true;
+        } catch (Exception e) {
+            LakiLogger.e("Error copying database stream", e);
             return false;
         }
     }

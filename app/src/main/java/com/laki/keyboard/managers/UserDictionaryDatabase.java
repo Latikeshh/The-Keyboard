@@ -97,7 +97,6 @@ public class UserDictionaryDatabase extends SQLiteOpenHelper {
             db.execSQL("CREATE TABLE IF NOT EXISTS " + TABLE_SHORTCUTS + " (" +
                     COLUMN_SHORTCUT_KEY + " TEXT PRIMARY KEY, " +
                     COLUMN_SHORTCUT_EXPANSION + " TEXT NOT NULL)");
-            seedDefaultShortcuts(db);
         } catch (Exception e) {
             logger.recordError("Creating UserDictionaryDatabase", e);
         }
@@ -115,34 +114,8 @@ public class UserDictionaryDatabase extends SQLiteOpenHelper {
             db.execSQL("CREATE TABLE IF NOT EXISTS " + TABLE_SHORTCUTS + " (" +
                     COLUMN_SHORTCUT_KEY + " TEXT PRIMARY KEY, " +
                     COLUMN_SHORTCUT_EXPANSION + " TEXT NOT NULL)");
-            seedDefaultShortcuts(db);
         } catch (Exception e) {
             logger.recordError("Ensuring shortcuts table", e);
-        }
-    }
-
-    private void seedDefaultShortcuts(SQLiteDatabase db) {
-        insertShortcutInternal(db, "brb", "Be right back!");
-        insertShortcutInternal(db, "omw", "On my way!");
-        insertShortcutInternal(db, "ty", "Thank you!");
-        insertShortcutInternal(db, "btw", "By the way");
-        insertShortcutInternal(db, "np", "No problem!");
-        insertShortcutInternal(db, "lmk", "Let me know");
-        insertShortcutInternal(db, "nvm", "Never mind");
-        insertShortcutInternal(db, "idk", "I don't know");
-        insertShortcutInternal(db, "idc", "I don't care");
-        insertShortcutInternal(db, "asap", "As soon as possible");
-        insertShortcutInternal(db, "fyi", "For your information");
-        insertShortcutInternal(db, "imo", "In my opinion");
-        insertShortcutInternal(db, "tbf", "To be fair");
-    }
-
-    private void insertShortcutInternal(SQLiteDatabase db, String shortcut, String expansion) {
-        try {
-            String sql = "INSERT OR IGNORE INTO " + TABLE_SHORTCUTS + " (" + COLUMN_SHORTCUT_KEY + ", " + COLUMN_SHORTCUT_EXPANSION + ") VALUES (?, ?)";
-            db.execSQL(sql, new Object[]{shortcut.toLowerCase().trim(), expansion});
-        } catch (Exception e) {
-            logger.recordError("Inserting internal shortcut", e);
         }
     }
 

@@ -7,7 +7,9 @@ public class WordShapeRule implements SuggestionFilterRule {
     public boolean allow(String typedWord, SuggestItem candidate) {
         if (candidate == null || candidate.getSuggestion() == null) return false;
         String s = candidate.getSuggestion().toLowerCase();
-        return s.matches("[a-z]+(?:['-][a-z]+)*");
+        if (s.isEmpty()) return false;
+        // Allow multi-word phrases, shortcut expansions, numbers, emails, and standard text
+        return s.matches("[\\p{L}\\p{N}\\s'\"!?,.:;@#$%&*()+\\-/\\\\_]+");
     }
 }
 

@@ -97,6 +97,7 @@ public class KeyboardImprovementAdapter {
     }
 
     private boolean containsIgnoreCase(List<String> list, String word) {
+        if (list == null || word == null) return false;
         for (String s : list) {
             if (s.equalsIgnoreCase(word)) return true;
         }
@@ -108,6 +109,16 @@ public class KeyboardImprovementAdapter {
             return suggestion;
         }
 
+        // Preserve multi-word phrases, shortcut expansions, or special formatted strings
+        if (suggestion.contains(" ") || containsNonLettersOrMixedCase(suggestion)) {
+            if (isAllUpperCase(typedWord)) {
+                return suggestion.toUpperCase();
+            } else if (isFirstLetterUpperCase(typedWord)) {
+                return Character.toUpperCase(suggestion.charAt(0)) + (suggestion.length() > 1 ? suggestion.substring(1) : "");
+            }
+            return suggestion;
+        }
+
         if (isAllUpperCase(typedWord)) {
             return suggestion.toUpperCase();
         } else if (isFirstLetterUpperCase(typedWord)) {
@@ -115,6 +126,17 @@ public class KeyboardImprovementAdapter {
         } else {
             return suggestion.toLowerCase();
         }
+    }
+
+    private boolean containsNonLettersOrMixedCase(String text) {
+        boolean hasUpper = false;
+        boolean hasLower = false;
+        for (char c : text.toCharArray()) {
+            if (!Character.isLetter(c)) return true;
+            if (Character.isUpperCase(c)) hasUpper = true;
+            if (Character.isLowerCase(c)) hasLower = true;
+        }
+        return hasUpper && hasLower;
     }
 
     private boolean isAllUpperCase(String word) {

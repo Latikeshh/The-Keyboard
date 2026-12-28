@@ -17,9 +17,11 @@ import com.laki.keyboard.core.SymSpellSingleton;
 import com.laki.keyboard.managers.OverallShared;
 import com.laki.keyboard.models.SettingsItem;
 import com.laki.keyboard.ui.components.LakiDialog;
+import com.laki.keyboard.ui.components.LakiToast;
 import com.laki.keyboard.ui.components.WhatsNewContentProvider;
 import com.laki.keyboard.ui.components.WhatsNewDialog;
 import com.laki.keyboard.utils.Method;
+import com.laki.keyboard.utils.Variables;
 import com.laki.keyboard.utils.helpers.LakiLogger;
 import com.laki.keyboard.utils.helpers.Navigator;
 import com.laki.keyboard.utils.ui.icon.IconType;
@@ -29,10 +31,27 @@ import java.io.File;
 public class MainActivity extends BaseSettingsActivity {
 
     private static final int CONTACTS_PERMISSION_CODE = 101;
+    private GitHubDictionaryDownloader.OnSyncListener syncListener;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+
+        syncListener = status -> {
+            runOnUiThread(() -> {
+                if (status == GitHubDictionaryDownloader.SyncStatus.DOWNLOADING) {
+                    LakiToast.show(this, "Downloading dictionary database...", IconType.DOWNLOAD, Variables.COLOR_ACCENT);
+                } else if (status == GitHubDictionaryDownloader.SyncStatus.UPDATED) {
+                    LakiToast.showSuccess(this, "Dictionary updated successfully!");
+                    refreshData();
+                } else if (status == GitHubDictionaryDownloader.SyncStatus.UP_TO_DATE) {
+                    refreshData();
+                } else if (status == GitHubDictionaryDownloader.SyncStatus.ERROR) {
+                    LakiLogger.w("Dictionary sync check finished with error or network unavailable.");
+                }
+            });
+        };
+        GitHubDictionaryDownloader.getInstance().addOnSyncListener(syncListener);
 
         // Initialize AI Engine and check/download dictionary database from GitHub
         SymSpellSingleton.init(this);
@@ -48,6 +67,14 @@ public class MainActivity extends BaseSettingsActivity {
 
         checkAndRequestContactsPermissionAuto();
         checkWhatsNew();
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (syncListener != null) {
+            GitHubDictionaryDownloader.getInstance().removeOnSyncListener(syncListener);
+        }
+        super.onDestroy();
     }
 
     /**

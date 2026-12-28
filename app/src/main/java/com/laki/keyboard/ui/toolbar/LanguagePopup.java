@@ -84,24 +84,25 @@ public class LanguagePopup {
         headerText.setAlpha(0.6f);
         LakiView.padding(headerText, 8, 0, 0, 0);
 
-        String[] langs = {"English", "English - Hindi", "English - Marathi"};
-        for (String lang : langs) {
-            layout.addView(createItemView(lang));
+        String[] displayLangs = {"English", "English - Hindi (Hinglish)", "English - Marathi (Minglish)"};
+        String[] storedLangs = {"English", "English - Hindi", "English - Marathi"};
+        for (int i = 0; i < displayLangs.length; i++) {
+            layout.addView(createItemView(displayLangs[i], storedLangs[i]));
         }
 
         return layout;
     }
 
-    private View createItemView(final String lang) {
+    private View createItemView(final String displayLang, final String storedLang) {
         LinearLayout row = LakiLayout.horizontal(context, MATCH, WRAP);
         LakiView.gravity(row, Gravity.CENTER_VERTICAL);
         LakiView.padding(row, 16, 12, 16, 12);
 
-        TextView textView = LakiLayout.add(row, LakiText.body(context, lang, Method.textclr()), 0, WRAP);
+        TextView textView = LakiLayout.add(row, LakiText.body(context, displayLang, Method.textclr()), 0, WRAP);
         LakiParams.weight(textView, 1.0f);
         textView.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
 
-        if (lang.equals(currentLanguage)) {
+        if (storedLang.equals(currentLanguage)) {
             GradientDrawable selectedBg = new GradientDrawable();
             int accent = Variables.COLOR_ACCENT;
             selectedBg.setColor((accent & 0x00FFFFFF) | 0x22000000);
@@ -113,7 +114,7 @@ public class LanguagePopup {
         }
 
         row.setOnClickListener(v -> {
-            if (listener != null) listener.onLanguageSelected(lang);
+            if (listener != null) listener.onLanguageSelected(storedLang);
             dismiss();
         });
 

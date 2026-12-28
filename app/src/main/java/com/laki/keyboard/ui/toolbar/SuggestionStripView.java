@@ -32,6 +32,8 @@ public class SuggestionStripView extends FrameLayout {
     private Paint textPaint;
     private Paint dividerPaint;
     private final RectF iconDrawRect = new RectF();
+    private final RectF loadingBadgeRect = new RectF();
+    private final Paint badgeBgPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
 
     private int textColor;
     private int dividerColor;
@@ -244,11 +246,11 @@ public class SuggestionStripView extends FrameLayout {
 
             textPaint.setTextSize(height * 0.4f);
             if (suggestions.isEmpty() && isLoading) {
-                float badgePadding = 16 * Variables.density;
-                float dotSize = 6 * Variables.density;
+                float badgePadding = 14 * Variables.density;
+                float iconSize = 14 * Variables.density;
                 textPaint.setTextSize(height * 0.35f);
                 float msgWidth = textPaint.measureText(loadingMessage);
-                totalContentWidth += (badgePadding + dotSize + 8 * Variables.density + msgWidth + badgePadding);
+                totalContentWidth += (badgePadding + iconSize + 8 * Variables.density + msgWidth + badgePadding);
                 return;
             }
 
@@ -336,22 +338,26 @@ public class SuggestionStripView extends FrameLayout {
                 float textY = height / 2f - ((textPaint.descent() + textPaint.ascent()) / 2);
                 float textWidth = textPaint.measureText(loadingMessage);
                 float badgePadding = 14 * density;
-                float dotRadius = 4 * density;
+                float iconSize = 14 * density;
 
-                RectF badgeRect = new RectF(currentX + 3 * density, 4 * density, currentX + badgePadding + dotRadius * 2 + 8 * density + textWidth + badgePadding - 3 * density, height - 4 * density);
+                loadingBadgeRect.set(currentX + 3 * density, 4 * density, currentX + badgePadding + iconSize + 8 * density + textWidth + badgePadding - 3 * density, height - 4 * density);
 
-                Paint badgeBgPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
                 badgeBgPaint.setColor(0x20888888);
-                canvas.drawRoundRect(badgeRect, 12 * density, 12 * density, badgeBgPaint);
+                canvas.drawRoundRect(loadingBadgeRect, 12 * density, 12 * density, badgeBgPaint);
 
-                // Pulse dot
-                Paint dotPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-                dotPaint.setColor(0xFF4CAF50);
-                canvas.drawCircle(currentX + badgePadding + dotRadius, height / 2f, dotRadius, dotPaint);
+                // Draw Sync Vector Icon
+                float iconCenterX = currentX + badgePadding + iconSize / 2f;
+                float iconCenterY = height / 2f;
+                float rectSize = iconSize * 1.5f;
+                iconDrawRect.set(iconCenterX - rectSize / 2f, iconCenterY - rectSize / 2f, iconCenterX + rectSize / 2f, iconCenterY + rectSize / 2f);
+
+                Icons.setTint(textColor);
+                Icons.draw(canvas, IconType.SYNC, iconDrawRect);
+                Icons.clearTint();
 
                 textPaint.setColor(textColor);
                 textPaint.clearShadowLayer();
-                canvas.drawText(loadingMessage, currentX + badgePadding + dotRadius * 2 + 8 * density, textY, textPaint);
+                canvas.drawText(loadingMessage, currentX + badgePadding + iconSize + 8 * density, textY, textPaint);
                 return;
             }
 
