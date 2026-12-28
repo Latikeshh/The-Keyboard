@@ -3,6 +3,7 @@ package com.laki.keyboard.ui.canvas;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.Paint;
 import android.graphics.Rect;
 import android.graphics.RectF;
 import android.util.AttributeSet;
@@ -11,7 +12,11 @@ import android.view.View;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 
+import androidx.annotation.NonNull;
+
 import com.laki.keyboard.managers.AppThemeManager;
+import com.laki.keyboard.ui.theme.KawaiiThemeRenderer;
+import com.laki.keyboard.ui.theme.SuaveWhiteThemeRenderer;
 import com.laki.keyboard.utils.Method;
 import com.laki.keyboard.utils.Variables;
 import com.laki.keyboard.utils.helpers.LakiLogger;
@@ -98,15 +103,23 @@ public class ToolbarCanvasView extends LinearLayout {
 
     public void updateColors(AppThemeManager.ThemeColors theme) {
         try {
-            iconColor = Method.textclr();
-            String bgClrStr = Method.getBgClr().split(",")[0];
-            int bgColor = Color.parseColor(bgClrStr);
-            
-            if (Math.abs(Color.luminance(iconColor) - Color.luminance(bgColor)) < 0.15) {
-                iconColor = Method.getContrastColor(bgColor);
+            if (KawaiiThemeRenderer.isKawaiiTheme()) {
+                iconColor = KawaiiThemeRenderer.COLOR_CHARCOAL;
+            } else if (SuaveWhiteThemeRenderer.isSuaveWhiteTheme()) {
+                iconColor = Color.parseColor("#FFFFFF");
+            } else {
+                iconColor = Method.textclr();
+                String bgClrStr = Method.getBgClr().split(",")[0];
+                int bgColor = Color.parseColor(bgClrStr);
+                
+                if (Math.abs(Color.luminance(iconColor) - Color.luminance(bgColor)) < 0.15) {
+                    iconColor = Method.getContrastColor(bgColor);
+                }
             }
 
-            stateLayerColor = Color.luminance(bgColor) > 0.5 ? 
+            String bgClrStr2 = Method.getBgClr().split(",")[0];
+            int bgColor2 = Color.parseColor(bgClrStr2);
+            stateLayerColor = Color.luminance(bgColor2) > 0.5 ? 
                     Color.argb(31, 0, 0, 0) : Color.argb(31, 255, 255, 255);
             refreshIcons();
             invalidate();
@@ -115,6 +128,43 @@ public class ToolbarCanvasView extends LinearLayout {
         }
     }
 
+
+    @Override
+    protected void dispatchDraw(@NonNull Canvas canvas) {
+        if (KawaiiThemeRenderer.isKawaiiTheme() || SuaveWhiteThemeRenderer.isSuaveWhiteTheme()) {
+            Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+            paint.setStyle(Paint.Style.FILL);
+            for (int i = 0; i < containers.size(); i++) {
+                FrameLayout container = containers.get(i);
+                if (container.getChildCount() > 0) {
+                    RectF rect = new RectF(container.getLeft() + 4f, container.getTop() + 4f, container.getRight() - 4f, container.getBottom() - 4f);
+                    float radius = 12f * density;
+
+                    // 3D Shadow
+                    paint.setColor(KawaiiThemeRenderer.COLOR_SHADOW);
+                    RectF shadowRect = new RectF(rect);
+                    shadowRect.offset(0, 2f * density);
+                    canvas.drawRoundRect(shadowRect, radius, radius, paint);
+
+                    // Background color
+                    if (KawaiiThemeRenderer.isKawaiiTheme()) {
+                        String name = toolbarIcons.size() > i && toolbarIcons.get(i) != null ? toolbarIcons.get(i).name() : "icon";
+                        int pastel = KawaiiThemeRenderer.getPastelColorForLabel(name);
+                        paint.setColor(pastel);
+                    } else {
+                        paint.setColor(SuaveWhiteThemeRenderer.COLOR_KEY_BG);
+                    }
+                    canvas.drawRoundRect(rect, radius, radius, paint);
+
+                    // Highlight
+                    paint.setColor(KawaiiThemeRenderer.COLOR_HIGHLIGHT);
+                    RectF hiRect = new RectF(rect.left + 3f, rect.top + 3f, rect.right - 3f, rect.top + rect.height() * 0.4f);
+                    canvas.drawRoundRect(hiRect, radius * 0.7f, radius * 0.7f, paint);
+                }
+            }
+        }
+        super.dispatchDraw(canvas);
+    }
 
     @Override
     public boolean onInterceptTouchEvent(MotionEvent ev) {

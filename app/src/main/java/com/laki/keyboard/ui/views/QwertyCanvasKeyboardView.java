@@ -18,6 +18,8 @@ import com.laki.keyboard.managers.OverallShared;
 import com.laki.keyboard.models.Key;
 import com.laki.keyboard.models.KeyShow;
 import com.laki.keyboard.ui.canvas.BaseCanvasView;
+import com.laki.keyboard.ui.theme.KawaiiThemeRenderer;
+import com.laki.keyboard.ui.theme.SuaveWhiteThemeRenderer;
 import com.laki.keyboard.utils.Method;
 import com.laki.keyboard.utils.Variables;
 import com.laki.keyboard.utils.helpers.LakiLogger;
@@ -426,6 +428,15 @@ public class QwertyCanvasKeyboardView extends BaseCanvasView {
     private void drawKey(Canvas canvas, Key key) {
         if (key == null) return;
         try {
+            if (KawaiiThemeRenderer.isKawaiiTheme()) {
+                KawaiiThemeRenderer.drawKawaiiKey(canvas, key, keyPaint, textPaint, getContext(), showBorders);
+                return;
+            }
+            if (SuaveWhiteThemeRenderer.isSuaveWhiteTheme()) {
+                SuaveWhiteThemeRenderer.drawSuaveKey(canvas, key, keyPaint, textPaint, getContext(), showBorders);
+                return;
+            }
+
             boolean isActiveShift = (key.type == Key.Type.SHIFT && shiftState != SHIFT_OFF && !isSymbolLayout);
             int activeShiftThemeColor = Variables.COLOR_ACCENT;
             if (!isPreviewMode && Method.isAppThemeEnabled() && appHighlightColor != Color.TRANSPARENT) {
@@ -685,8 +696,18 @@ public class QwertyCanvasKeyboardView extends BaseCanvasView {
             tempRect.set(key.bounds);
             tempRect.offset(offsetX, offsetY);
             
-            int popupBg = isSpecialKey(key) ? specialKeyColor : keyColor;
-            int popupText = Method.getContrastColor(popupBg);
+            int popupBg;
+            int popupText;
+            if (KawaiiThemeRenderer.isKawaiiTheme()) {
+                popupBg = KawaiiThemeRenderer.getPastelColorForKey(key);
+                popupText = KawaiiThemeRenderer.COLOR_CHARCOAL;
+            } else if (SuaveWhiteThemeRenderer.isSuaveWhiteTheme()) {
+                popupBg = SuaveWhiteThemeRenderer.COLOR_KEY_BG;
+                popupText = SuaveWhiteThemeRenderer.COLOR_KEY_TEXT;
+            } else {
+                popupBg = isSpecialKey(key) ? specialKeyColor : keyColor;
+                popupText = Method.getContrastColor(popupBg);
+            }
             
             if (options != null) {
                 keyShow.showKeyWithOptions(key, this, tempRect, popupBg, popupText, options);

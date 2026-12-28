@@ -8,6 +8,8 @@ import android.view.MotionEvent;
 import com.laki.keyboard.managers.OverallShared;
 import com.laki.keyboard.models.Key;
 import com.laki.keyboard.ui.canvas.BaseCanvasView;
+import com.laki.keyboard.ui.theme.KawaiiThemeRenderer;
+import com.laki.keyboard.ui.theme.SuaveWhiteThemeRenderer;
 import com.laki.keyboard.utils.Method;
 import com.laki.keyboard.utils.helpers.LakiLogger;
 import com.laki.keyboard.utils.ui.icon.IconType;
@@ -137,6 +139,15 @@ public class NumberCanvasView extends BaseCanvasView {
 
     private void drawKey(Canvas canvas, Key key) {
         try {
+            if (KawaiiThemeRenderer.isKawaiiTheme()) {
+                KawaiiThemeRenderer.drawKawaiiKey(canvas, key, keyPaint, textPaint, getContext(), showBorders);
+                return;
+            }
+            if (SuaveWhiteThemeRenderer.isSuaveWhiteTheme()) {
+                SuaveWhiteThemeRenderer.drawSuaveKey(canvas, key, keyPaint, textPaint, getContext(), showBorders);
+                return;
+            }
+
             int kColor = isSpecialKey(key) ? specialKeyColor : keyColor;
             int tColor = showBorders ? Method.getContrastColor(kColor) : textColor;
 

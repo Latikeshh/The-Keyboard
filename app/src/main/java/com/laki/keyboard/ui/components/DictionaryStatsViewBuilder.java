@@ -198,7 +198,7 @@ public class DictionaryStatsViewBuilder {
 
         LinearLayout btnSync = createPillButton(context, IconType.SYNC, "Force Sync", Color.WHITE, Color.WHITE, syncStates, v -> {
             LakiToast.showInfo(context, "Checking GitHub for updates...");
-            GitHubDictionaryDownloader.getInstance().syncManifestAndCoreAsync(context.getApplicationContext());
+            GitHubDictionaryDownloader.getInstance().syncManifestAndCoreAsync(context.getApplicationContext(), true);
         });
 
         LinearLayout.LayoutParams syncParams = new LinearLayout.LayoutParams(0, btnHeight, 1.0f);

@@ -10,6 +10,8 @@ import android.view.MotionEvent;
 
 import com.laki.keyboard.managers.OverallShared;
 import com.laki.keyboard.ui.canvas.BaseCanvasView;
+import com.laki.keyboard.ui.theme.KawaiiThemeRenderer;
+import com.laki.keyboard.ui.theme.SuaveWhiteThemeRenderer;
 import com.laki.keyboard.utils.Category;
 import com.laki.keyboard.utils.Method;
 import com.laki.keyboard.utils.ui.PaintUtils;
@@ -24,7 +26,7 @@ public class EmojiCanvasView extends BaseCanvasView {
 
     private int keyColor, specialKeyColor, textColor;
     private int selectionColor;
-    
+
     private int topBarHeight, bottomBarHeight, emojiSize;
     private int columns = 9;
 
@@ -162,6 +164,8 @@ public class EmojiCanvasView extends BaseCanvasView {
 
     @Override
     protected void onSafeDraw(Canvas canvas) {
+        drawLakiCard(canvas, new RectF(0, 0, getWidth(), getHeight()), Method.getBgClr(), 0);
+
         drawCategoryBar(canvas);
         drawEmojiGrid(canvas);
         drawBottomBar(canvas);
@@ -174,6 +178,32 @@ public class EmojiCanvasView extends BaseCanvasView {
             float itemWidth = remainingWidth / categoryIcons.length;
 
             RectF backRect = new RectF(dp(4), dp(4), backWidth - dp(4), topBarHeight - dp(4));
+
+            if (KawaiiThemeRenderer.isKawaiiTheme() || SuaveWhiteThemeRenderer.isSuaveWhiteTheme()) {
+                if (KawaiiThemeRenderer.isKawaiiTheme()) {
+                    KawaiiThemeRenderer.drawKawaiiButton(canvas, backRect, keyPaint, textPaint, null, IconType.LEFT, getContext(), false);
+                } else {
+                    SuaveWhiteThemeRenderer.drawSuaveButton(canvas, backRect, keyPaint, textPaint, null, IconType.LEFT, getContext(), false);
+                }
+
+                PaintUtils.setupStrokePaint(getContext(), keyPaint, KawaiiThemeRenderer.isKawaiiTheme() ? KawaiiThemeRenderer.COLOR_CHARCOAL : Color.parseColor("#171824"), 1f);
+                keyPaint.setAlpha(40);
+                float margin = dp(12);
+                canvas.drawLine(backWidth, margin, backWidth, topBarHeight - margin, keyPaint);
+
+                for (int i = 0; i < categoryIcons.length; i++) {
+                    float inset = dp(2);
+                    RectF rect = new RectF(backWidth + i * itemWidth + inset, inset, backWidth + (i + 1) * itemWidth - inset, topBarHeight - inset);
+                    boolean isSelected = (i == selectedCategoryIndex);
+                    if (KawaiiThemeRenderer.isKawaiiTheme()) {
+                        KawaiiThemeRenderer.drawKawaiiButton(canvas, rect, keyPaint, textPaint, null, categoryIcons[i], getContext(), isSelected);
+                    } else {
+                        SuaveWhiteThemeRenderer.drawSuaveButton(canvas, rect, keyPaint, textPaint, null, categoryIcons[i], getContext(), isSelected);
+                    }
+                }
+                return;
+            }
+
             float iconInset = dp(10);
             RectF backIconRect = new RectF(backRect.left + iconInset, backRect.top + iconInset, backRect.right - iconInset, backRect.bottom - iconInset);
             Icons.setTint(textColor);
@@ -240,19 +270,33 @@ public class EmojiCanvasView extends BaseCanvasView {
             float delWidth = isLandscape() ? dp(100) : dp(60);
 
             RectF abcRect = new RectF(margin, yStart + margin, abcWidth, yStart + margin + btnHeight);
+            RectF delRect = new RectF(getWidth() - delWidth - margin, yStart + margin, getWidth() - margin, yStart + margin + btnHeight);
+            RectF spaceRect = new RectF(abcWidth + margin * 2, yStart + margin, getWidth() - delWidth - margin * 2, yStart + margin + btnHeight);
+
+            if (KawaiiThemeRenderer.isKawaiiTheme() || SuaveWhiteThemeRenderer.isSuaveWhiteTheme()) {
+                if (KawaiiThemeRenderer.isKawaiiTheme()) {
+                    KawaiiThemeRenderer.drawKawaiiButton(canvas, abcRect, keyPaint, textPaint, "Abc", null, getContext(), false);
+                    KawaiiThemeRenderer.drawKawaiiButton(canvas, delRect, keyPaint, textPaint, null, IconType.BACKSPACE, getContext(), false);
+                    KawaiiThemeRenderer.drawKawaiiButton(canvas, spaceRect, keyPaint, textPaint, "", null, getContext(), false);
+                } else {
+                    SuaveWhiteThemeRenderer.drawSuaveButton(canvas, abcRect, keyPaint, textPaint, "Abc", null, getContext(), false);
+                    SuaveWhiteThemeRenderer.drawSuaveButton(canvas, delRect, keyPaint, textPaint, null, IconType.BACKSPACE, getContext(), false);
+                    SuaveWhiteThemeRenderer.drawSuaveButton(canvas, spaceRect, keyPaint, textPaint, "", null, getContext(), false);
+                }
+                return;
+            }
+
             PaintUtils.setupFillPaint(keyPaint, specialKeyColor);
             canvas.drawRoundRect(abcRect, dp(10), dp(10), keyPaint);
             PaintUtils.setupTextPaint(getContext(), textPaint, textColor, 16f, PaintUtils.TF_BOLD, Paint.Align.CENTER);
             canvas.drawText("Abc", abcRect.centerX(), abcRect.centerY() - ((textPaint.descent() + textPaint.ascent()) / 2), textPaint);
 
-            RectF delRect = new RectF(getWidth() - delWidth - margin, yStart + margin, getWidth() - margin, yStart + margin + btnHeight);
             PaintUtils.setupFillPaint(keyPaint, specialKeyColor);
             canvas.drawRoundRect(delRect, dp(10), dp(10), keyPaint);
             Icons.setTint(textColor);
             Icons.draw(canvas, IconType.BACKSPACE, delRect);
             Icons.clearTint();
 
-            RectF spaceRect = new RectF(abcWidth + margin * 2, yStart + margin, getWidth() - delWidth - margin * 2, yStart + margin + btnHeight);
             PaintUtils.setupFillPaint(keyPaint, keyColor);
             canvas.drawRoundRect(spaceRect, dp(10), dp(10), keyPaint);
         } catch (Exception e) {

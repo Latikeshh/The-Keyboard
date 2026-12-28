@@ -80,6 +80,8 @@ public class ThemeActivity extends BaseActivity {
     }
 
     private void setupSections() {
+        addSection("Suave & Clean", UtilsTheme.getSuaveWhiteThemes());
+        addSection("Kawaii & Cute", UtilsTheme.getKawaiiThemes());
         addSection("Default", UtilsTheme.getDefaultThemes());
         addSection("Colours", UtilsTheme.getColoursThemes());
         addSection("Dark gradient", UtilsTheme.getDarkGradientThemes());

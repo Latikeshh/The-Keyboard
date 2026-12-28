@@ -9,6 +9,8 @@ import android.view.MotionEvent;
 import android.view.View;
 
 import com.laki.keyboard.managers.AppThemeManager;
+import com.laki.keyboard.ui.theme.KawaiiThemeRenderer;
+import com.laki.keyboard.ui.theme.SuaveWhiteThemeRenderer;
 import com.laki.keyboard.utils.Method;
 import com.laki.keyboard.utils.helpers.LakiLogger;
 import com.laki.keyboard.utils.helpers.Safe;
@@ -58,15 +60,25 @@ public class MenuIconView extends View {
 
     public void updateColors(AppThemeManager.ThemeColors theme) {
         try {
-            iconColor = Method.textclr();
-            int bgColor = Safe.run(() -> {
+            if (KawaiiThemeRenderer.isKawaiiTheme()) {
+                iconColor = KawaiiThemeRenderer.COLOR_CHARCOAL;
+            } else if (SuaveWhiteThemeRenderer.isSuaveWhiteTheme()) {
+                iconColor = Color.parseColor("#171824");
+            } else {
+                iconColor = Method.textclr();
+                int bgColor = Safe.run(() -> {
+                    String bg = Method.getBgClr().split(",")[0];
+                    return Color.parseColor(bg);
+                }, Color.BLACK);
+                if (Math.abs(Color.luminance(iconColor) - Color.luminance(bgColor)) < 0.15) {
+                    iconColor = Method.getContrastColor(bgColor);
+                }
+            }
+            int bgColor2 = Safe.run(() -> {
                 String bg = Method.getBgClr().split(",")[0];
                 return Color.parseColor(bg);
             }, Color.BLACK);
-            if (Math.abs(Color.luminance(iconColor) - Color.luminance(bgColor)) < 0.15) {
-                iconColor = Method.getContrastColor(bgColor);
-            }
-            dividerColor = Method.isDark(bgColor) ? 0xFF3C4043 : 0xFFE0E0E0;
+            dividerColor = Method.isDark(bgColor2) ? 0xFF3C4043 : 0xFFE0E0E0;
             invalidate();
         } catch (Exception e) {
             LakiLogger.e("Error in updateColors of MenuIconView", e);

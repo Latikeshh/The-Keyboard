@@ -169,6 +169,10 @@ abstract class BaseKeyboardLifecycleService extends InputMethodService implement
 
         AIEngine.getInstance().preloadDictionaries("adk");
 
+        if (com.laki.keyboard.utils.Method.isGitHubDictionaryEnabled()) {
+            com.laki.keyboard.ai.loaders.GitHubDictionaryDownloader.getInstance().syncManifestAndCoreAsync(getApplicationContext());
+        }
+
         if (!restarting) {
             AIEngine.getInstance().clearContext();
             composingText.setLength(0);

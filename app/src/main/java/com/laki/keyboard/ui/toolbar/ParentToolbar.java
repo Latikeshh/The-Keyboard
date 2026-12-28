@@ -8,6 +8,7 @@ import android.widget.LinearLayout;
 
 import com.laki.keyboard.managers.AppThemeManager;
 import com.laki.keyboard.ui.canvas.ToolbarCanvasView;
+import com.laki.keyboard.utils.Method;
 import com.laki.keyboard.utils.Variables;
 import com.laki.keyboard.utils.helpers.LakiLogger;
 import com.laki.keyboard.utils.ui.icon.IconType;
@@ -144,6 +145,9 @@ public class ParentToolbar extends LinearLayout {
 
     public void updateColors(AppThemeManager.ThemeColors theme) {
         try {
+            String bgClrStr = Method.getBgClr();
+            Method.applyBackground(this, bgClrStr);
+
             toolbar.updateColors(theme);
             suggestionStrip.updateColors(theme);
             customToolbar.updateColors(theme);

@@ -21,6 +21,8 @@ import android.view.ViewConfiguration;
 import android.widget.OverScroller;
 
 import com.laki.keyboard.ui.components.LakiToast;
+import com.laki.keyboard.ui.theme.KawaiiThemeRenderer;
+import com.laki.keyboard.ui.theme.SuaveWhiteThemeRenderer;
 import com.laki.keyboard.utils.Method;
 import com.laki.keyboard.utils.helpers.LakiLogger;
 import com.laki.keyboard.utils.ui.icon.IconType;
@@ -324,6 +326,9 @@ public class CanvasClipboardView extends com.laki.keyboard.ui.canvas.BaseCanvasV
     @Override
     protected void onSafeDraw(Canvas canvas) {
         try {
+            RectF bgRect = new RectF(0, scrollY, getWidth(), scrollY + getHeight());
+            drawLakiCard(canvas, bgRect, Method.getBgClr(), 0);
+
             canvas.save();
             canvas.translate(0, -scrollY);
 
@@ -334,14 +339,14 @@ public class CanvasClipboardView extends com.laki.keyboard.ui.canvas.BaseCanvasV
             textPaint.setTextSize(13 * density);
 
             if (!pinnedTitleBounds.isEmpty() && pinnedTitleBounds.bottom > viewportTop && pinnedTitleBounds.top < viewportBottom) {
-                textPaint.setColor(textColor);
+                textPaint.setColor(KawaiiThemeRenderer.isKawaiiTheme() ? KawaiiThemeRenderer.COLOR_CHARCOAL : (SuaveWhiteThemeRenderer.isSuaveWhiteTheme() ? Color.parseColor("#2D3142") : textColor));
                 textPaint.setAlpha(160);
                 canvas.drawText("PINNED", pinnedTitleBounds.left + 5 * density, pinnedTitleBounds.bottom - 10 * density, textPaint);
                 textPaint.setAlpha(255);
             }
 
             if (!recentTitleBounds.isEmpty() && recentTitleBounds.bottom > viewportTop && recentTitleBounds.top < viewportBottom) {
-                textPaint.setColor(textColor);
+                textPaint.setColor(KawaiiThemeRenderer.isKawaiiTheme() ? KawaiiThemeRenderer.COLOR_CHARCOAL : (SuaveWhiteThemeRenderer.isSuaveWhiteTheme() ? Color.parseColor("#2D3142") : textColor));
                 textPaint.setAlpha(160);
                 String title = isConfirmingClear ? "TAP AGAIN TO CLEAR RECENT" : "RECENT";
                 if (isConfirmingClear) {
@@ -352,10 +357,11 @@ public class CanvasClipboardView extends com.laki.keyboard.ui.canvas.BaseCanvasV
                 textPaint.setAlpha(255);
             }
 
-            for (ClipboardItem item : items) {
+            for (int i = 0; i < items.size(); i++) {
+                ClipboardItem item = items.get(i);
                 // Optimization: Only draw items visible in the current scroll viewport
                 if (item.bounds.bottom > viewportTop && item.bounds.top < viewportBottom) {
-                    drawItem(canvas, item);
+                    drawItem(canvas, item, i);
                 }
             }
 
@@ -365,35 +371,42 @@ public class CanvasClipboardView extends com.laki.keyboard.ui.canvas.BaseCanvasV
         }
     }
 
-    private void drawItem(Canvas canvas, ClipboardItem item) {
+    private void drawItem(Canvas canvas, ClipboardItem item, int index) {
         // Card Background
         cardPaint.setStyle(Paint.Style.FILL);
-        cardPaint.setColor(cardColor);
-        canvas.drawRoundRect(item.bounds, 16 * density, 16 * density, cardPaint);
+        if (KawaiiThemeRenderer.isKawaiiTheme()) {
+            KawaiiThemeRenderer.drawKawaiiCard(canvas, item.bounds, index, getContext());
+        } else if (SuaveWhiteThemeRenderer.isSuaveWhiteTheme()) {
+            SuaveWhiteThemeRenderer.drawSuaveCard(canvas, item.bounds, index, getContext());
+        } else {
+            cardPaint.setColor(cardColor);
+            canvas.drawRoundRect(item.bounds, 16 * density, 16 * density, cardPaint);
 
-        // Card Border
-        cardPaint.setStyle(Paint.Style.STROKE);
-        cardPaint.setStrokeWidth(1 * density);
-        int borderAlpha = Method.isDark(cardColor) ? 40 : 20;
-        cardPaint.setColor(textColor);
-        cardPaint.setAlpha(borderAlpha);
-        canvas.drawRoundRect(item.bounds, 16 * density, 16 * density, cardPaint);
-        cardPaint.setAlpha(255);
-        cardPaint.setStyle(Paint.Style.FILL);
+            // Card Border
+            cardPaint.setStyle(Paint.Style.STROKE);
+            cardPaint.setStrokeWidth(1 * density);
+            int borderAlpha = Method.isDark(cardColor) ? 40 : 20;
+            cardPaint.setColor(textColor);
+            cardPaint.setAlpha(borderAlpha);
+            canvas.drawRoundRect(item.bounds, 16 * density, 16 * density, cardPaint);
+            cardPaint.setAlpha(255);
+            cardPaint.setStyle(Paint.Style.FILL);
+        }
 
         // Card Text
         canvas.save();
         canvas.translate(item.bounds.left + 12 * density, item.bounds.top + 12 * density);
-        textPaint.setColor(textColor);
+        textPaint.setColor(KawaiiThemeRenderer.isKawaiiTheme() ? KawaiiThemeRenderer.COLOR_CHARCOAL : (SuaveWhiteThemeRenderer.isSuaveWhiteTheme() ? SuaveWhiteThemeRenderer.COLOR_KEY_TEXT : textColor));
         textPaint.setTextSize(14 * density);
-        textPaint.setTypeface(Typeface.DEFAULT);
+        textPaint.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         if (item.staticLayout != null) {
             item.staticLayout.draw(canvas);
         }
         canvas.restore();
 
         // Icon backgrounds
-        cardPaint.setColor(textColor);
+        int iconBgColor = KawaiiThemeRenderer.isKawaiiTheme() ? KawaiiThemeRenderer.COLOR_CHARCOAL : (SuaveWhiteThemeRenderer.isSuaveWhiteTheme() ? SuaveWhiteThemeRenderer.COLOR_KEY_TEXT : textColor);
+        cardPaint.setColor(iconBgColor);
         cardPaint.setAlpha(item.isPinned ? 50 : 20);
         canvas.drawCircle(item.pinBounds.centerX(), item.pinBounds.centerY(), item.pinBounds.width() / 2f, cardPaint);
 
@@ -402,7 +415,7 @@ public class CanvasClipboardView extends com.laki.keyboard.ui.canvas.BaseCanvasV
         cardPaint.setAlpha(255);
 
         // Icons
-        Icons.setTint(textColor);
+        Icons.setTint(KawaiiThemeRenderer.isKawaiiTheme() ? KawaiiThemeRenderer.COLOR_CHARCOAL : (SuaveWhiteThemeRenderer.isSuaveWhiteTheme() ? SuaveWhiteThemeRenderer.COLOR_KEY_TEXT : textColor));
         Icons.draw(canvas, item.isPinned ? IconType.PIN : IconType.PIN_OFF, item.pinBounds);
         Icons.draw(canvas, IconType.DELETE, item.deleteBounds);
         Icons.clearTint();

@@ -11,6 +11,8 @@ import android.view.MotionEvent;
 import android.view.View;
 
 import com.laki.keyboard.managers.AppThemeManager;
+import com.laki.keyboard.ui.theme.KawaiiThemeRenderer;
+import com.laki.keyboard.ui.theme.SuaveWhiteThemeRenderer;
 import com.laki.keyboard.utils.Method;
 import com.laki.keyboard.utils.ui.icon.IconType;
 import com.laki.keyboard.utils.ui.icon.Icons;
@@ -66,16 +68,20 @@ public class CustomToolbar extends View {
     }
 
     public void updateColors(AppThemeManager.ThemeColors theme) {
-        textColor = Method.textclr();
-        textPaint.clearShadowLayer();
-        
-        String bgClrStr = Method.getBgClr().split(",")[0];
-        int bgColor = Color.parseColor(bgClrStr);
-        
-        if (Math.abs(Color.luminance(textColor) - Color.luminance(bgColor)) < 0.15) {
-            textColor = Method.getContrastColor(bgColor);
+        if (KawaiiThemeRenderer.isKawaiiTheme()) {
+            textColor = KawaiiThemeRenderer.COLOR_CHARCOAL;
+        } else if (SuaveWhiteThemeRenderer.isSuaveWhiteTheme()) {
+            textColor = Color.parseColor("#171824");
+        } else {
+            textColor = Method.textclr();
+            String bgClrStr = Method.getBgClr().split(",")[0];
+            int bgColor = Color.parseColor(bgClrStr);
+            
+            if (Math.abs(Color.luminance(textColor) - Color.luminance(bgColor)) < 0.15) {
+                textColor = Method.getContrastColor(bgColor);
+            }
         }
-
+        textPaint.clearShadowLayer();
         invalidate();
     }
 

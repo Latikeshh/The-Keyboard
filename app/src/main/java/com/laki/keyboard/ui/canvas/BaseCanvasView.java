@@ -10,6 +10,8 @@ import android.util.AttributeSet;
 import android.widget.FrameLayout;
 
 import com.laki.keyboard.managers.ThemeManager;
+import com.laki.keyboard.ui.theme.KawaiiThemeRenderer;
+import com.laki.keyboard.ui.theme.SuaveWhiteThemeRenderer;
 import com.laki.keyboard.utils.Method;
 import com.laki.keyboard.utils.helpers.LakiLogger;
 import com.laki.keyboard.utils.ui.PaintUtils;
@@ -86,7 +88,15 @@ public abstract class BaseCanvasView extends FrameLayout {
         }
     }
 
-    protected int getTextColor() { return Method.textclr(); }
+    protected int getTextColor() { 
+        if (KawaiiThemeRenderer.isKawaiiTheme()) {
+            return KawaiiThemeRenderer.COLOR_CHARCOAL;
+        }
+        if (SuaveWhiteThemeRenderer.isSuaveWhiteTheme()) {
+            return Color.parseColor("#FFFFFF");
+        }
+        return Method.textclr(); 
+    }
 
     protected int getBackgroundColor() { 
         String clr = Method.getBgClr();

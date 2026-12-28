@@ -43,6 +43,14 @@ public class OverallShared {
         prefs.edit().putInt(key, value).apply();
     }
 
+    public long getLong(String key, long defValue) {
+        return prefs.getLong(key, defValue);
+    }
+
+    public void putLong(String key, long value) {
+        prefs.edit().putLong(key, value).apply();
+    }
+
     public SharedPreferences.Editor edit() {
         return prefs.edit();
     }

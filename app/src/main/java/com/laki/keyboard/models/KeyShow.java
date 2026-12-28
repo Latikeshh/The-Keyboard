@@ -12,6 +12,7 @@ import android.view.View;
 import android.widget.PopupWindow;
 
 import com.laki.keyboard.base.BaseLakiComponent;
+import com.laki.keyboard.ui.theme.KawaiiThemeRenderer;
 import com.laki.keyboard.utils.Method;
 import com.laki.keyboard.utils.Variables;
 import com.laki.keyboard.utils.ui.icon.Icons;
@@ -134,6 +135,7 @@ public class KeyShow extends BaseLakiComponent {
         private final Paint bgPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint textPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint selectPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint decPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Path path = new Path();
         private final RectF rect = new RectF();
         private final RectF optionRect = new RectF();
@@ -144,6 +146,7 @@ public class KeyShow extends BaseLakiComponent {
             textPaint.setTextAlign(Paint.Align.CENTER);
             textPaint.setTypeface(Typeface.DEFAULT_BOLD);
             selectPaint.setStyle(Paint.Style.FILL);
+            decPaint.setStyle(Paint.Style.FILL);
         }
 
         public void setData(Key key, float kw, float kh, int bgColor, int textColor, List<String> options) {
@@ -211,6 +214,11 @@ public class KeyShow extends BaseLakiComponent {
                 path.close();
 
                 canvas.drawPath(path, bgPaint);
+
+                if (KawaiiThemeRenderer.isKawaiiTheme()) {
+                    decPaint.setColor(Color.parseColor("#FF99C8")); // Pink heart
+                    canvas.drawCircle(pw - 14f * Variables.density, 14f * Variables.density, 4f * Variables.density, decPaint);
+                }
 
                 int count = (options != null) ? options.size() + 1 : 1;
                 float itemW = pw / count;

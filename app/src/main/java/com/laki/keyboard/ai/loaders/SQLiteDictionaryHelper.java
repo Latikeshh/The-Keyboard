@@ -283,16 +283,11 @@ public class SQLiteDictionaryHelper extends SQLiteOpenHelper {
         }
         try {
             try (Cursor cursor = readableDbInstance.rawQuery(
-                    "SELECT word, expansion FROM dictionary WHERE lang = 'shortcuts' OR expansion IS NOT NULL OR word LIKE '%:%'", null)) {
+                    "SELECT word FROM dictionary WHERE lang = 'shortcuts' OR word LIKE '%:%'", null)) {
                 int wordIdx = cursor.getColumnIndex("word");
-                int expIdx = cursor.getColumnIndex("expansion");
                 while (cursor.moveToNext()) {
-                    String word = cursor.getString(wordIdx);
-                    String expansion = (expIdx != -1) ? cursor.getString(expIdx) : null;
-                    if (expansion != null && !expansion.trim().isEmpty()) {
-                        String key = word.toLowerCase().trim();
-                        dbShortcutCache.put(key, expansion.trim());
-                    } else if (word != null && word.contains(":")) {
+                    String word = cursorIdxString(cursor, wordIdx);
+                    if (word != null && word.contains(":")) {
                         int idx = word.indexOf(":");
                         String key = word.substring(0, idx).toLowerCase().trim();
                         String exp = word.substring(idx + 1).trim();
@@ -301,18 +296,24 @@ public class SQLiteDictionaryHelper extends SQLiteOpenHelper {
                         }
                     } else if (word != null) {
                         String key = word.toLowerCase().trim();
-                        String exp = word.trim();
-                        if (!key.isEmpty() && !key.equalsIgnoreCase(exp)) {
-                            dbShortcutCache.put(key, exp);
+                        if (!key.isEmpty()) {
+                            dbShortcutCache.put(key, word.trim());
                         }
                     }
                 }
             }
             dbShortcutCacheLoaded = true;
-            LakiLogger.d("Preloaded DB shortcut cache size=" + dbShortcutCache.size() + ", keys=" + dbShortcutCache.keySet());
+            LakiLogger.d("Preloaded DB shortcut cache size=" + dbShortcutCache.size());
         } catch (Exception e) {
             LakiLogger.e("Error preloading db shortcut cache", e);
         }
+    }
+
+    private String cursorIdxString(Cursor c, int idx) {
+        if (idx != -1 && !c.isNull(idx)) {
+            return c.getString(idx);
+        }
+        return null;
     }
 
     /**
@@ -338,64 +339,26 @@ public class SQLiteDictionaryHelper extends SQLiteOpenHelper {
             return null;
         }
 
-        // 1. Try expansion column query (v1.1 schema)
-        try {
-            if (readableDbInstance != null && readableDbInstance.isOpen()) {
-                try (Cursor cursor = readableDbInstance.rawQuery(
-                        "SELECT expansion FROM dictionary WHERE lang = 'shortcuts' AND word = ? AND expansion IS NOT NULL LIMIT 1",
-                        new String[]{clean})) {
-                    if (cursor.moveToFirst()) {
-                        String exp = cursor.getString(0);
-                        if (exp != null && !exp.trim().isEmpty() && !exp.equalsIgnoreCase(clean)) {
-                            dbShortcutCache.put(clean, exp.trim());
-                            LakiLogger.d("getShortcutExpansion disk HIT (expansion col) for '" + clean + "': " + exp);
-                            return exp.trim();
-                        }
-                    }
-                }
-            }
-        } catch (Exception e) {
-            LakiLogger.e("Error getting expansion for shortcut: " + clean, e);
-        }
-
         String firstChar = String.valueOf(clean.charAt(0));
 
-        // 2. Try colon format (e.g., word = "brb:Be right back!")
+        // Try colon format or direct match in lang = 'shortcuts'
         try {
             if (readableDbInstance != null && readableDbInstance.isOpen()) {
                 try (Cursor cursor = readableDbInstance.rawQuery(
-                        "SELECT word FROM dictionary WHERE (lang = 'shortcuts' OR first_char = ?) AND word LIKE ? LIMIT 1",
-                        new String[]{firstChar, clean + ":%"})) {
-                    if (cursor.moveToFirst()) {
-                        String val = cursor.getString(0);
-                        if (val != null && val.contains(":")) {
-                            String exp = val.substring(val.indexOf(":") + 1).trim();
-                            if (!exp.equalsIgnoreCase(clean)) {
-                                dbShortcutCache.put(clean, exp);
-                                LakiLogger.d("getShortcutExpansion disk HIT (colon) for '" + clean + "': " + exp);
-                                return exp;
-                            }
-                        }
-                    }
-                }
-            }
-        } catch (Exception e) {
-            LakiLogger.e("Error getting colon shortcut expansion for: " + clean, e);
-        }
-
-        // 2. Try direct match in lang = 'shortcuts'
-        try {
-            if (readableDbInstance != null && readableDbInstance.isOpen()) {
-                try (Cursor cursor = readableDbInstance.rawQuery(
-                        "SELECT word FROM dictionary WHERE lang = 'shortcuts' AND (word = ? OR word LIKE ?) LIMIT 1",
-                        new String[]{clean, clean + " %"})) {
+                        "SELECT word FROM dictionary WHERE (lang = 'shortcuts' OR first_char = ?) AND (word = ? OR word LIKE ? OR word LIKE ?) LIMIT 1",
+                        new String[]{firstChar, clean, clean + ":%", clean + " %"})) {
                     if (cursor.moveToFirst()) {
                         String val = cursor.getString(0);
                         if (val != null && !val.trim().isEmpty()) {
-                            String exp = val.trim();
+                            String exp;
+                            if (val.contains(":")) {
+                                exp = val.substring(val.indexOf(":") + 1).trim();
+                            } else {
+                                exp = val.trim();
+                            }
                             if (!exp.equalsIgnoreCase(clean)) {
                                 dbShortcutCache.put(clean, exp);
-                                LakiLogger.d("getShortcutExpansion disk HIT (direct) for '" + clean + "': " + exp);
+                                LakiLogger.d("getShortcutExpansion disk HIT for '" + clean + "': " + exp);
                                 return exp;
                             }
                         }
@@ -403,7 +366,7 @@ public class SQLiteDictionaryHelper extends SQLiteOpenHelper {
                 }
             }
         } catch (Exception e) {
-            LakiLogger.e("Error getting direct shortcut expansion for: " + clean, e);
+            LakiLogger.e("Error getting shortcut expansion for: " + clean, e);
         }
 
         LakiLogger.d("getShortcutExpansion MISSED for '" + clean + "'");

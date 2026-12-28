@@ -11,6 +11,8 @@ import android.view.MotionEvent;
 
 import com.laki.keyboard.models.EditKey;
 import com.laki.keyboard.ui.canvas.BaseCanvasView;
+import com.laki.keyboard.ui.theme.KawaiiThemeRenderer;
+import com.laki.keyboard.ui.theme.SuaveWhiteThemeRenderer;
 import com.laki.keyboard.utils.Method;
 import com.laki.keyboard.utils.ui.PaintUtils;
 import com.laki.keyboard.utils.ui.icon.IconType;
@@ -123,22 +125,38 @@ public class TextEditCanvasView extends BaseCanvasView {
 
     @Override
     protected void onSafeDraw(Canvas canvas) {
-        float visualIconSize = dp(22);
-        
+        drawLakiCard(canvas, new RectF(0, 0, getWidth(), getHeight()), Method.getBgClr(), 0);
+
         for (EditKey key : keys) {
             RectF rect = new RectF(key.bounds);
             rect.inset(dp(4), dp(4));
             
+            if (KawaiiThemeRenderer.isKawaiiTheme()) {
+                KawaiiThemeRenderer.drawKawaiiButton(canvas, rect, keyPaint, textPaint, key.label, key.icon, getContext(), key.isPressed);
+                continue;
+            }
+            if (SuaveWhiteThemeRenderer.isSuaveWhiteTheme()) {
+                SuaveWhiteThemeRenderer.drawSuaveButton(canvas, rect, keyPaint, textPaint, key.label, key.icon, getContext(), key.isPressed);
+                continue;
+            }
+
             PaintUtils.setupFillPaint(keyPaint, key.isPressed ? pressedKeyColor : keyColor);
             canvas.drawRoundRect(rect, dp(10), dp(10), keyPaint);
 
             if (key.label != null) {
-                PaintUtils.setupTextPaint(getContext(), textPaint, textColor, 13f, PaintUtils.TF_NORMAL, Paint.Align.CENTER);
+                float targetWidth = rect.width() * 0.85f;
+                float textSize = 13f;
+                textPaint.setTextSize(textSize);
+                while (textPaint.measureText(key.label) > targetWidth && textSize > 8.5f) {
+                    textSize -= 0.5f;
+                    textPaint.setTextSize(textSize);
+                }
+                PaintUtils.setupTextPaint(getContext(), textPaint, textColor, textSize, PaintUtils.TF_NORMAL, Paint.Align.CENTER);
                 float textY = rect.centerY() - (textPaint.descent() + textPaint.ascent()) / 2;
                 canvas.drawText(key.label, rect.centerX(), textY, textPaint);
             } else if (key.icon != null) {
                 Icons.setTint(textColor);
-                iconDrawRect.set(rect.centerX() - visualIconSize, rect.centerY() - visualIconSize, rect.centerX() + visualIconSize, rect.centerY() + visualIconSize);
+                iconDrawRect.set(rect.centerX() - dp(22), rect.centerY() - dp(22), rect.centerX() + dp(22), rect.centerY() + dp(22));
                 Icons.draw(canvas, key.icon, iconDrawRect);
                 Icons.clearTint();
             }

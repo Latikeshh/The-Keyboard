@@ -11,6 +11,8 @@ import android.view.MotionEvent;
 
 import com.laki.keyboard.models.MenuItem;
 import com.laki.keyboard.ui.canvas.BaseCanvasView;
+import com.laki.keyboard.ui.theme.KawaiiThemeRenderer;
+import com.laki.keyboard.ui.theme.SuaveWhiteThemeRenderer;
 import com.laki.keyboard.utils.Method;
 import com.laki.keyboard.utils.helpers.LakiLogger;
 import com.laki.keyboard.utils.ui.icon.IconType;
@@ -144,11 +146,53 @@ public class MenuCanvasView extends BaseCanvasView {
             float top = paddingTop + row * ((cardHeight + dp(18)) + spacingY);
             
             item.cardBounds.set(left, top, left + itemWidth, top + cardHeight);
-            drawMenuItem(canvas, item);
+            drawMenuItem(canvas, item, i);
         }
     }
 
-    private void drawMenuItem(Canvas canvas, MenuItem item) {
+    private void drawMenuItem(Canvas canvas, MenuItem item, int index) {
+        if (KawaiiThemeRenderer.isKawaiiTheme()) {
+            KawaiiThemeRenderer.drawKawaiiCard(canvas, item.cardBounds, index, getContext());
+
+            float iconSize = dp(34);
+            float centerX = item.cardBounds.centerX();
+            float centerY = item.cardBounds.centerY() - dp(6);
+            
+            iconDrawRect.set(centerX - iconSize / 2, centerY - iconSize / 2, 
+                            centerX + iconSize / 2, centerY + iconSize / 2);
+            
+            Icons.setTint(KawaiiThemeRenderer.COLOR_CHARCOAL);
+            Icons.draw(canvas, item.icon, iconDrawRect);
+            Icons.clearTint();
+
+            textPaint.setColor(KawaiiThemeRenderer.COLOR_CHARCOAL);
+            textPaint.setTextSize(dp(11.5f));
+            textPaint.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+            drawTextCentered(canvas, item.title, centerX, item.cardBounds.bottom + dp(10), textPaint);
+            return;
+        }
+
+        if (SuaveWhiteThemeRenderer.isSuaveWhiteTheme()) {
+            SuaveWhiteThemeRenderer.drawSuaveCard(canvas, item.cardBounds, index, getContext());
+
+            float iconSize = dp(34);
+            float centerX = item.cardBounds.centerX();
+            float centerY = item.cardBounds.centerY() - dp(6);
+            
+            iconDrawRect.set(centerX - iconSize / 2, centerY - iconSize / 2, 
+                            centerX + iconSize / 2, centerY + iconSize / 2);
+            
+            Icons.setTint(Color.WHITE);
+            Icons.draw(canvas, item.icon, iconDrawRect);
+            Icons.clearTint();
+
+            textPaint.setColor(Color.WHITE);
+            textPaint.setTextSize(dp(11.5f));
+            textPaint.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+            drawTextCentered(canvas, item.title, centerX, item.cardBounds.bottom + dp(10), textPaint);
+            return;
+        }
+
         keyPaint.setColor(cardColor);
         float cornerRadius = dp(12);
         canvas.drawRoundRect(item.cardBounds, cornerRadius, cornerRadius, keyPaint);

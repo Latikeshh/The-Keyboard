@@ -13,6 +13,8 @@ import android.widget.FrameLayout;
 import android.widget.Scroller;
 
 import com.laki.keyboard.managers.AppThemeManager;
+import com.laki.keyboard.ui.theme.KawaiiThemeRenderer;
+import com.laki.keyboard.ui.theme.SuaveWhiteThemeRenderer;
 import com.laki.keyboard.utils.Method;
 import com.laki.keyboard.utils.Variables;
 import com.laki.keyboard.utils.helpers.LakiLogger;
@@ -158,16 +160,23 @@ public class SuggestionStripView extends FrameLayout {
 
     public void updateColors(AppThemeManager.ThemeColors theme) {
         try {
-            textColor = Method.textclr();
-            
-            String bgClrStr = Method.getBgClr().split(",")[0];
-            int bgColor = Color.parseColor(bgClrStr);
-            
-            if (Math.abs(Color.luminance(textColor) - Color.luminance(bgColor)) < 0.15) {
-                textColor = Method.getContrastColor(bgColor);
+            if (KawaiiThemeRenderer.isKawaiiTheme()) {
+                textColor = KawaiiThemeRenderer.COLOR_CHARCOAL;
+            } else if (SuaveWhiteThemeRenderer.isSuaveWhiteTheme()) {
+                textColor = Color.parseColor("#555555");
+            } else {
+                textColor = Method.textclr();
+                String bgClrStr = Method.getBgClr().split(",")[0];
+                int bgColor = Color.parseColor(bgClrStr);
+                
+                if (Math.abs(Color.luminance(textColor) - Color.luminance(bgColor)) < 0.15) {
+                    textColor = Method.getContrastColor(bgColor);
+                }
             }
             
-            dividerColor = Method.isDark(bgColor) ? 0xFF3C4043 : 0xFFE0E0E0;
+            String bgClrStr2 = Method.getBgClr().split(",")[0];
+            int bgColor2 = Color.parseColor(bgClrStr2);
+            dividerColor = Method.isDark(bgColor2) ? 0xFF3C4043 : 0xFFE0E0E0;
             
             textPaint.setColor(textColor);
             textPaint.clearShadowLayer();
@@ -372,12 +381,36 @@ public class SuggestionStripView extends FrameLayout {
                 String s = suggestions.get(i);
                 float wordWidth = suggestionWidths.get(i);
 
-                textPaint.setColor(textColor);
+                if (KawaiiThemeRenderer.isKawaiiTheme()) {
+                    RectF pillRect = new RectF(currentX + 4 * density, 6 * density, currentX + wordWidth + padding - 4 * density, height - 6 * density);
+                    float radius = pillRect.height() / 2f;
+                    
+                    // 3D Shadow
+                    badgeBgPaint.setColor(KawaiiThemeRenderer.COLOR_SHADOW);
+                    RectF shadowRect = new RectF(pillRect);
+                    shadowRect.offset(0, 2f * density);
+                    canvas.drawRoundRect(shadowRect, radius, radius, badgeBgPaint);
+
+                    // Pastel background
+                    int pastel = KawaiiThemeRenderer.getPastelColorForLabel(s);
+                    badgeBgPaint.setColor(pastel);
+                    canvas.drawRoundRect(pillRect, radius, radius, badgeBgPaint);
+
+                    // Highlight
+                    badgeBgPaint.setColor(KawaiiThemeRenderer.COLOR_HIGHLIGHT);
+                    RectF hiRect = new RectF(pillRect.left + 4f, pillRect.top + 3f, pillRect.right - 4f, pillRect.top + pillRect.height() * 0.4f);
+                    canvas.drawRoundRect(hiRect, radius * 0.7f, radius * 0.7f, badgeBgPaint);
+
+                    textPaint.setColor(KawaiiThemeRenderer.COLOR_CHARCOAL);
+                } else {
+                    textPaint.setColor(textColor);
+                }
+
                 textPaint.clearShadowLayer();
                 canvas.drawText(s, currentX + padding/2f, textY, textPaint);
                 currentX += (wordWidth + padding);
 
-                if (i < suggestions.size() - 1) {
+                if (i < suggestions.size() - 1 && !KawaiiThemeRenderer.isKawaiiTheme()) {
                     canvas.drawLine(currentX, height * 0.2f, currentX, height * 0.8f, dividerPaint);
                 }
             }

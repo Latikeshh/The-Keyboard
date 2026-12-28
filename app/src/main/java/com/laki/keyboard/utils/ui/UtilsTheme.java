@@ -55,8 +55,21 @@ public class UtilsTheme {
         return list;
     }
 
+    public static List<ThemeModel> getKawaiiThemes() {
+        List<ThemeModel> list = new ArrayList<>();
+        list.add(new ThemeModel("#D4ECFB,#C3E4FC", "#FFFDF8", "#2D3142")); // Kawaii Cloud 3D
+        return list;
+    }
+
+    public static List<ThemeModel> getSuaveWhiteThemes() {
+        List<ThemeModel> list = new ArrayList<>();
+        list.add(new ThemeModel("#FFFFFF", "#171824", "#FFFFFF")); // Suave White
+        return list;
+    }
+
     public static List<ThemeModel> getAdditionalThemes() {
         List<ThemeModel> list = new ArrayList<>();
+        list.add(new ThemeModel("#000000", "rgb", "#FFFFFF")); // RGB Theme
         list.add(new ThemeModel("#000000", "rgb", "#FFFFFF")); // RGB Theme
         list.add(new ThemeModel("#01269B,#0B8ED6", "#33FFFFFF", "#FFFFFF"));
 

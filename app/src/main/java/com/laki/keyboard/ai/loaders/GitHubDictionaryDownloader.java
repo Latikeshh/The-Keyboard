@@ -84,7 +84,23 @@ public class GitHubDictionaryDownloader {
      * Performs background check on GitHub manifest.json and downloads updated dictionary.db if new version available.
      */
     public synchronized void syncManifestAndCoreAsync(Context context) {
+        syncManifestAndCoreAsync(context, false);
+    }
+
+    public synchronized void syncManifestAndCoreAsync(Context context, boolean force) {
         if (context == null || isSyncing) return;
+
+        if (!force) {
+            long lastCheck = com.laki.keyboard.managers.OverallShared.getInstance(context).getLong("last_manifest_check_time", 0);
+            long now = System.currentTimeMillis();
+            if (now - lastCheck < 12 * 60 * 60 * 1000L) {
+                LakiLogger.d("Dictionary sync check skipped (12h cooldown active).");
+                return;
+            }
+        }
+
+        com.laki.keyboard.managers.OverallShared.getInstance(context).putLong("last_manifest_check_time", System.currentTimeMillis());
+
         isSyncing = true;
         notifySyncState(SyncStatus.CHECKING);
 

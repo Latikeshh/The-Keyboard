@@ -69,6 +69,7 @@ public class DebugActivity extends BaseSettingsActivity {
         items.add(new SettingsItem("Check Error Log", "check_error", "Verify if Error.txt is being generated", IconType.HELP));
         items.add(new SettingsItem("Sync Contact Names", "sync_contacts", "Help AI recognize your friends", IconType.NATURE));
         items.add(new SettingsItem("Download Data (ZIP)", "download_words", "Export vocabulary and Error.txt", IconType.CLIPBOARD));
+        items.add(new SettingsItem("Manage Text Shortcuts", "manage_shortcuts", "View and add custom text shortcuts", IconType.SETTING));
     }
 
     @Override
@@ -83,6 +84,9 @@ public class DebugActivity extends BaseSettingsActivity {
                 break;
             case "download_words":
                 downloadDataZip();
+                break;
+            case "manage_shortcuts":
+                Navigator.launch(this, ShortcutManagerActivity.class);
                 break;
         }
     }

@@ -96,6 +96,9 @@ public class ThemeAdapter extends BaseAdapter {
         if ("rgb".equalsIgnoreCase(theme.key)) {
             holder.tvLabel.setVisibility(View.VISIBLE);
             holder.tvLabel.setText("RGB Glow");
+        } else if (theme.bg != null && theme.bg.contains("D4ECFB")) {
+            holder.tvLabel.setVisibility(View.VISIBLE);
+            holder.tvLabel.setText("Kawaii 3D");
         } else {
             holder.tvLabel.setVisibility(View.GONE);
         }
