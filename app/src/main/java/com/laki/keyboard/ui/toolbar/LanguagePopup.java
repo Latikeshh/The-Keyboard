@@ -6,13 +6,12 @@ import static com.laki.keyboard.ui.components.LakiLayout.WRAP;
 import android.content.Context;
 import android.graphics.Color;
 import android.graphics.Typeface;
-import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.FrameLayout;
 import android.widget.LinearLayout;
-import android.widget.PopupWindow;
 import android.widget.TextView;
 
 import com.laki.keyboard.ui.components.LakiIcon;
@@ -26,22 +25,24 @@ import com.laki.keyboard.utils.ui.icon.IconType;
 import com.laki.keyboard.utils.ui.icon.IconView;
 
 /**
- * A standalone popup for language selection with improved UI alignment.
- * Uses PopupWindow to ensure it appears above the keyboard without shifting layouts.
+ * A robust overlay dialog for language selection within the IME window.
+ * Avoids PopupWindow service context / window token crashes.
  */
 public class LanguagePopup {
     private final Context context;
+    private final ViewGroup parentView;
     private final View contentView;
     private final OnLanguageSelectedListener listener;
     private final String currentLanguage;
-    private PopupWindow popupWindow;
+    private View overlayContainer;
 
     public interface OnLanguageSelectedListener {
         void onLanguageSelected(String lang);
     }
 
-    public LanguagePopup(Context context, String currentLanguage, OnLanguageSelectedListener listener) {
+    public LanguagePopup(Context context, View parentView, String currentLanguage, OnLanguageSelectedListener listener) {
         this.context = context;
+        this.parentView = (parentView instanceof ViewGroup) ? (ViewGroup) parentView : null;
         this.currentLanguage = currentLanguage;
         this.listener = listener;
         this.contentView = createContentView();
@@ -122,27 +123,41 @@ public class LanguagePopup {
     }
 
     public void show(View anchor) {
-        if (isShowing()) return;
+        show();
+    }
 
-        popupWindow = new PopupWindow(contentView, Method.dpToPx(context, 260), ViewGroup.LayoutParams.WRAP_CONTENT, true);
-        popupWindow.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
-        popupWindow.setOutsideTouchable(true);
-        
-        // Use a simple animation style or custom one if needed
-        popupWindow.setAnimationStyle(android.R.style.Animation_InputMethod);
+    public void show() {
+        if (isShowing() || parentView == null) return;
 
-        // Show at the bottom of the anchor view with some margin
-        popupWindow.showAtLocation(anchor, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL, 0, Method.dpToPx(context, 60));
+        FrameLayout scrim = new FrameLayout(context);
+        scrim.setLayoutParams(new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        scrim.setBackgroundColor(0x55000000);
+        scrim.setClickable(true);
+        scrim.setOnClickListener(v -> dismiss());
+
+        FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(
+                Method.dpToPx(context, 280),
+                ViewGroup.LayoutParams.WRAP_CONTENT
+        );
+        params.gravity = Gravity.CENTER;
+        contentView.setLayoutParams(params);
+        contentView.setClickable(true);
+
+        scrim.addView(contentView);
+        parentView.addView(scrim);
+        overlayContainer = scrim;
+        parentView.bringChildToFront(scrim);
     }
 
     public void dismiss() {
-        if (popupWindow != null && popupWindow.isShowing()) {
-            popupWindow.dismiss();
+        if (overlayContainer != null && parentView != null) {
+            parentView.removeView(overlayContainer);
+            overlayContainer = null;
         }
     }
 
     public boolean isShowing() {
-        return popupWindow != null && popupWindow.isShowing();
+        return overlayContainer != null && overlayContainer.getParent() != null;
     }
 
     public void dismissImmediately() {

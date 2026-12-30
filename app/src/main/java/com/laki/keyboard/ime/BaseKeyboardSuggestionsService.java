@@ -108,7 +108,7 @@ abstract class BaseKeyboardSuggestionsService extends BaseKeyboardLifecycleServi
 
     private void handleLanguageSwitch() {
         if (languagePopup != null && languagePopup.isShowing()) return;
-        languagePopup = new com.laki.keyboard.ui.toolbar.LanguagePopup(this, currentLanguage, lang -> {
+         languagePopup = new com.laki.keyboard.ui.toolbar.LanguagePopup(this, rootLayout, currentLanguage, lang -> {
             currentLanguage = lang;
             AIEngine.getInstance().setLanguage(lang);
             OverallShared.getInstance(this).putString("selected_lang", lang);
