@@ -71,6 +71,7 @@ abstract class BaseKeyboardLifecycleService extends InputMethodService implement
     protected LanguagePopup languagePopup;
     protected StringBuilder composingText = new StringBuilder();
     protected KeyboardImprovementAdapter improvementAdapter;
+    protected boolean isViewActive = false;
 
     protected static final int MAX_WORD_LENGTH_FOR_SUGGESTIONS = 25;
 
@@ -154,6 +155,7 @@ abstract class BaseKeyboardLifecycleService extends InputMethodService implement
     @Override
     public void onStartInputView(EditorInfo info, boolean restarting) {
         super.onStartInputView(info, restarting);
+        isViewActive = true;
 
         // Ensure IME window is configured for Edge-to-Edge
         if (getWindow() != null) {
@@ -214,6 +216,12 @@ abstract class BaseKeyboardLifecycleService extends InputMethodService implement
     public void onUpdateSelection(int oldSelStart, int oldSelEnd, int newSelStart, int newSelEnd, int candidatesStart, int candidatesEnd) {
         super.onUpdateSelection(oldSelStart, oldSelEnd, newSelStart, newSelEnd, candidatesStart, candidatesEnd);
         if (composingText.length() > 0 && (newSelStart != candidatesEnd || newSelEnd != candidatesEnd)) {
+            InputConnection ic = getCurrentInputConnection();
+            if (ic != null) {
+                try {
+                    ic.commitText(composingText.toString(), 1);
+                } catch (Exception ignored) {}
+            }
             composingText.setLength(0);
         }
         updateSuggestions();
@@ -229,6 +237,7 @@ abstract class BaseKeyboardLifecycleService extends InputMethodService implement
 
     @Override
     public void onFinishInputView(boolean finishingInput) {
+        isViewActive = false;
         if (languagePopup != null) {
             languagePopup.dismissImmediately();
             languagePopup = null;
@@ -242,6 +251,7 @@ abstract class BaseKeyboardLifecycleService extends InputMethodService implement
 
     @Override
     public void onDestroy() {
+        isViewActive = false;
         super.onDestroy();
         ContactSyncManager.getInstance(this).stopAutoSync();
         executorService.shutdown();

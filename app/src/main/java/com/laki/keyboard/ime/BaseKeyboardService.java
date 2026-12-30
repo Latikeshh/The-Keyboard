@@ -81,12 +81,7 @@ public abstract class BaseKeyboardService extends BaseKeyboardSuggestionsService
         try {
             if (isIndic) {
                 composingText.append(label);
-                List<SuggestionScorer.ScoredSuggestion> suggestions = AIEngine.getInstance().getSuggestions(composingText.toString(), 0);
-                if (suggestions != null && !suggestions.isEmpty()) {
-                    ic.setComposingText(suggestions.get(0).word, 1);
-                } else {
-                    ic.setComposingText(composingText.toString(), 1);
-                }
+                ic.setComposingText(composingText.toString(), 1);
                 updateSuggestions();
                 if (rootLayout != null) rootLayout.showSuggestions();
             } else {
@@ -113,12 +108,7 @@ public abstract class BaseKeyboardService extends BaseKeyboardSuggestionsService
         if (composingText.length() > 0) {
             composingText.deleteCharAt(composingText.length() - 1);
             if (composingText.length() > 0) {
-                List<SuggestionScorer.ScoredSuggestion> suggestions = AIEngine.getInstance().getSuggestions(composingText.toString(), 0);
-                if (suggestions != null && !suggestions.isEmpty()) {
-                    ic.setComposingText(suggestions.get(0).word, 1);
-                } else {
-                    ic.setComposingText(composingText.toString(), 1);
-                }
+                ic.setComposingText(composingText.toString(), 1);
             } else {
                 ic.setComposingText("", 1);
             }

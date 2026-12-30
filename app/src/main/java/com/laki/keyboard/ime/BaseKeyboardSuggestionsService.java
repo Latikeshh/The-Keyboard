@@ -129,6 +129,7 @@ abstract class BaseKeyboardSuggestionsService extends BaseKeyboardLifecycleServi
     @Override
     protected void updateSuggestions() {
         executorService.execute(() -> {
+            if (!isViewActive || rootLayout == null) return;
             InputConnection ic = getCurrentInputConnection();
             if (ic == null) return;
 

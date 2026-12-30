@@ -313,6 +313,29 @@ public class SuggestionStripView extends FrameLayout {
 
             // 1. Draw Paste Button
             if (showPasteButton) {
+                if (KawaiiThemeRenderer.isKawaiiTheme()) {
+                    RectF pillRect = new RectF(currentX + 4 * density, 6 * density, currentX + pasteButtonWidth - 4 * density, height - 6 * density);
+                    float radius = pillRect.height() / 2f;
+                    
+                    // 3D Shadow
+                    badgeBgPaint.setColor(KawaiiThemeRenderer.COLOR_SHADOW);
+                    RectF shadowRect = new RectF(pillRect);
+                    shadowRect.offset(0, 2f * density);
+                    canvas.drawRoundRect(shadowRect, radius, radius, badgeBgPaint);
+
+                    // Pastel background
+                    int pastel = KawaiiThemeRenderer.getPastelColorForLabel("paste");
+                    badgeBgPaint.setColor(pastel);
+                    canvas.drawRoundRect(pillRect, radius, radius, badgeBgPaint);
+
+                    // Highlight
+                    badgeBgPaint.setColor(KawaiiThemeRenderer.COLOR_HIGHLIGHT);
+                    RectF hiRect = new RectF(pillRect.left + 4f, pillRect.top + 3f, pillRect.right - 4f, pillRect.top + pillRect.height() * 0.4f);
+                    canvas.drawRoundRect(hiRect, radius * 0.7f, radius * 0.7f, badgeBgPaint);
+
+                    textPaint.setColor(KawaiiThemeRenderer.COLOR_CHARCOAL);
+                }
+
                 textPaint.setTextSize(height * 0.35f);
                 float pasteTextY = height / 2f - ((textPaint.descent() + textPaint.ascent()) / 2);
                 float padding = 12 * density;
@@ -324,19 +347,19 @@ public class SuggestionStripView extends FrameLayout {
                 iconDrawRect.set(iconCenterX - rectSize/2f, height/2f - rectSize/2f, 
                                 iconCenterX + rectSize/2f, height/2f + rectSize/2f);
                 
-                Icons.setTint(textColor);
+                Icons.setTint(KawaiiThemeRenderer.isKawaiiTheme() ? KawaiiThemeRenderer.COLOR_CHARCOAL : textColor);
                 Icons.draw(canvas, IconType.CLIPBOARD, iconDrawRect);
                 Icons.clearTint();
                 
                 // Draw Text
                 float textX = currentX + padding + visualIconSize + 6 * density;
-                textPaint.setColor(textColor);
+                textPaint.setColor(KawaiiThemeRenderer.isKawaiiTheme() ? KawaiiThemeRenderer.COLOR_CHARCOAL : textColor);
                 textPaint.clearShadowLayer();
                 canvas.drawText(pasteText, textX, pasteTextY, textPaint);
                 
                 currentX += pasteButtonWidth;
                 
-                if (!suggestions.isEmpty()) {
+                if (!suggestions.isEmpty() && !KawaiiThemeRenderer.isKawaiiTheme()) {
                     canvas.drawLine(currentX, height * 0.2f, currentX, height * 0.8f, dividerPaint);
                 }
             }
@@ -351,8 +374,29 @@ public class SuggestionStripView extends FrameLayout {
 
                 loadingBadgeRect.set(currentX + 3 * density, 4 * density, currentX + badgePadding + iconSize + 8 * density + textWidth + badgePadding - 3 * density, height - 4 * density);
 
-                badgeBgPaint.setColor(0x20888888);
-                canvas.drawRoundRect(loadingBadgeRect, 12 * density, 12 * density, badgeBgPaint);
+                if (KawaiiThemeRenderer.isKawaiiTheme()) {
+                    float radius = loadingBadgeRect.height() / 2f;
+                    // 3D Shadow
+                    badgeBgPaint.setColor(KawaiiThemeRenderer.COLOR_SHADOW);
+                    RectF shadowRect = new RectF(loadingBadgeRect);
+                    shadowRect.offset(0, 2f * density);
+                    canvas.drawRoundRect(shadowRect, radius, radius, badgeBgPaint);
+
+                    // Pastel background
+                    badgeBgPaint.setColor(KawaiiThemeRenderer.COLOR_CREAM);
+                    canvas.drawRoundRect(loadingBadgeRect, radius, radius, badgeBgPaint);
+
+                    // Highlight
+                    badgeBgPaint.setColor(KawaiiThemeRenderer.COLOR_HIGHLIGHT);
+                    RectF hiRect = new RectF(loadingBadgeRect.left + 4f, loadingBadgeRect.top + 3f, loadingBadgeRect.right - 4f, loadingBadgeRect.top + loadingBadgeRect.height() * 0.4f);
+                    canvas.drawRoundRect(hiRect, radius * 0.7f, radius * 0.7f, badgeBgPaint);
+
+                    textPaint.setColor(KawaiiThemeRenderer.COLOR_CHARCOAL);
+                } else {
+                    badgeBgPaint.setColor(0x20888888);
+                    canvas.drawRoundRect(loadingBadgeRect, 12 * density, 12 * density, badgeBgPaint);
+                    textPaint.setColor(textColor);
+                }
 
                 // Draw Sync Vector Icon
                 float iconCenterX = currentX + badgePadding + iconSize / 2f;
@@ -360,11 +404,11 @@ public class SuggestionStripView extends FrameLayout {
                 float rectSize = iconSize * 1.5f;
                 iconDrawRect.set(iconCenterX - rectSize / 2f, iconCenterY - rectSize / 2f, iconCenterX + rectSize / 2f, iconCenterY + rectSize / 2f);
 
-                Icons.setTint(textColor);
+                Icons.setTint(KawaiiThemeRenderer.isKawaiiTheme() ? KawaiiThemeRenderer.COLOR_CHARCOAL : textColor);
                 Icons.draw(canvas, IconType.SYNC, iconDrawRect);
                 Icons.clearTint();
 
-                textPaint.setColor(textColor);
+                textPaint.setColor(KawaiiThemeRenderer.isKawaiiTheme() ? KawaiiThemeRenderer.COLOR_CHARCOAL : textColor);
                 textPaint.clearShadowLayer();
                 canvas.drawText(loadingMessage, currentX + badgePadding + iconSize + 8 * density, textY, textPaint);
                 return;

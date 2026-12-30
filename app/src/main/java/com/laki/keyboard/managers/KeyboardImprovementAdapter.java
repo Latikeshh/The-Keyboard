@@ -30,6 +30,12 @@ public class KeyboardImprovementAdapter {
     public List<String> improveSuggestions(List<String> originalSuggestions, String currentWord) {
         List<String> improved = new ArrayList<>();
 
+        // #1 Priority: Show the user-typed text first (only in English mode)
+        String lang = com.laki.keyboard.ai.engine.AIEngine.getInstance().getCurrentLanguage();
+        if (currentWord != null && !currentWord.trim().isEmpty() && "English".equals(lang)) {
+            improved.add(matchCase(currentWord, currentWord));
+        }
+
         // 0. Absolute Top Priority (#1): Exact & Prefix Shortcut Expansions
         if (currentWord != null && !currentWord.trim().isEmpty() && context != null) {
             String exactExpansion = UserDictionaryDatabase.getInstance(context).getShortcutExpansion(currentWord);

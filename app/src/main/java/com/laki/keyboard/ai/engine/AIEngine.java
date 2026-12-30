@@ -61,6 +61,17 @@ public class AIEngine extends BaseLakiComponent implements SpellCheckerSession.S
     private boolean backspacePressedSinceLastCommit = false;
     private String wordBeforeBackspace = "";
 
+    private boolean isLatin(String s) {
+        if (s == null) return false;
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     private SpellCheckerSession spellCheckerSession;
     private final List<String> systemSuggestions = new ArrayList<>();
     private Context appContext;
@@ -318,6 +329,31 @@ public class AIEngine extends BaseLakiComponent implements SpellCheckerSession.S
         try {
             List<SuggestionScorer.ScoredSuggestion> finalScored = new ArrayList<>();
 
+            // ==========================================
+            // INDIC MODE BRANCH (Hindi / Marathi)
+            // ==========================================
+            if (!"English".equals(currentLanguage)) {
+                if (isLatin(currentWord)) {
+                    List<String> devanagariVariants = devanagariEngine.transliterate(currentWord);
+                    for (String dev : devanagariVariants) {
+                        finalScored.add(new SuggestionScorer.ScoredSuggestion(dev, 1.2, false));
+                    }
+                } else {
+                    if (db != null) {
+                        List<String> userWords = db.getPrefixShortcuts(currentWord, 5);
+                        for (String uw : userWords) {
+                            finalScored.add(new SuggestionScorer.ScoredSuggestion(uw, 1.2, false));
+                        }
+                    }
+                }
+
+                finalScored.add(new SuggestionScorer.ScoredSuggestion(currentWord, 0.5, false));
+                return dedupeAndSortSuggestions(finalScored);
+            }
+
+            // ==========================================
+            // ENGLISH MODE BRANCH
+            // ==========================================
             // 0. High Priority Shortcut Lookup (Exact & Prefix from User DB -> SQLite GitHub DB)
             String shortcutExpansion = null;
             if (db != null) {
@@ -348,7 +384,7 @@ public class AIEngine extends BaseLakiComponent implements SpellCheckerSession.S
                 }
             }
 
-            // ⚡ Skip heavy spellcheck processing for single letter, but preserve 1-letter shortcuts
+            // ⚡ Skip heavy spellcheck processing for single letter in English
             if (currentWord.length() == 1) {
                 return finalScored;
             }
@@ -356,26 +392,6 @@ public class AIEngine extends BaseLakiComponent implements SpellCheckerSession.S
             List<String> guesses = guesser.guess(currentWord, inputType);
             if (spellCheckerSession != null) {
                 spellCheckerSession.getSuggestions(new TextInfo(currentWord), 3);
-            }
-
-            if (!"English".equals(currentLanguage)) {
-                List<String> devanagariVariants = devanagariEngine.transliterate(currentWord);
-                for (String dev : devanagariVariants) {
-                    finalScored.add(new SuggestionScorer.ScoredSuggestion(dev, 1.2, false));
-                }
-
-                if (appContext != null) {
-                    List<SuggestItem> prefixSuggestItems = com.laki.keyboard.ai.loaders.SQLiteDictionaryHelper.getInstance(appContext).getPrefixSuggestItems(currentWord, 10);
-                    if (prefixSuggestItems != null) {
-                        for (SuggestItem item : prefixSuggestItems) {
-                            double confidence = 0.95 + Math.min(0.3, item.getFrequencyOfSuggestionInDict() / 100000.0);
-                            finalScored.add(new SuggestionScorer.ScoredSuggestion(item.getSuggestion(), confidence, false));
-                        }
-                    }
-                }
-
-                finalScored.add(new SuggestionScorer.ScoredSuggestion(currentWord, 0.5, false));
-                return dedupeAndSortSuggestions(finalScored);
             }
 
             List<SuggestItem> items = new ArrayList<>();
@@ -542,6 +558,10 @@ public class AIEngine extends BaseLakiComponent implements SpellCheckerSession.S
     public void setLanguage(String language) {
         this.currentLanguage = language;
         devanagariEngine.setLanguage(language);
+    }
+
+    public String getCurrentLanguage() {
+        return currentLanguage;
     }
 
     /**

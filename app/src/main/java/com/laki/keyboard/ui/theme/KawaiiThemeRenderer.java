@@ -27,8 +27,11 @@ public class KawaiiThemeRenderer {
         String bg = Method.getBgClr();
         String key = Method.getKeyClr();
         String txt = Method.getTxtClr();
-        return (bg != null && (bg.contains("#D4ECFB") || bg.contains("#C3E4FC"))) ||
-               (key != null && key.equalsIgnoreCase("#FFFDF8") && txt != null && txt.equalsIgnoreCase("#2D3142"));
+        String lowerBg = bg != null ? bg.toLowerCase() : "";
+        String lowerKey = key != null ? key.toLowerCase() : "";
+        String lowerTxt = txt != null ? txt.toLowerCase() : "";
+        return lowerBg.contains("#d4ecfb") || lowerBg.contains("#c3e4fc") ||
+               (lowerKey.contains("#fffdf8") && lowerTxt.contains("#2d3142"));
     }
 
     public static void drawKawaiiKey(Canvas canvas, Key key, Paint paint, Paint textPaint, Context context, boolean showBorders) {
